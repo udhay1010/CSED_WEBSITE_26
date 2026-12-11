@@ -12,16 +12,18 @@ export default function ParticleSystem({ isLand, compact }) {
   const points = useRef();
   const halo = useRef();
   useEffect(() => () => { geometry.dispose(); material.dispose(); haloMaterial.dispose(); }, [geometry, material, haloMaterial]);
-  useFrame(({ gl }) => {
+  useFrame(({ gl, viewport }) => {
     const progress = useIntroStore.getState().scrollProgress;
     for (const mesh of [points.current, halo.current]) {
       mesh.material.uniforms.uPixelRatio.value = gl.getPixelRatio();
-      mesh.material.uniforms.uColorInvert.value = progress;
+      mesh.material.uniforms.uColorInvert.value = 0;
       mesh.material.uniforms.uScale.value = 1 - progress * 0.2;
+      mesh.material.uniforms.uScatter.value = progress;
+      mesh.material.uniforms.uViewport.value.set(viewport.width, viewport.height);
     }
   });
   return <>
-    <points ref={halo} geometry={geometry} material={haloMaterial} />
-    <points ref={points} geometry={geometry} material={material} />
+    <points ref={halo} geometry={geometry} material={haloMaterial} frustumCulled={false} />
+    <points ref={points} geometry={geometry} material={material} frustumCulled={false} />
   </>;
 }

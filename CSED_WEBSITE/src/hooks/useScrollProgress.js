@@ -16,7 +16,8 @@ export function useScrollProgress() {
       frame = 0;
       const vh = window.innerHeight;
       const top = about.getBoundingClientRect().top;
-      const progress = Math.max(0, Math.min(1, (vh - top) / (vh - 80)));
+      const introActive = document.documentElement.hasAttribute('data-word-intro');
+      const progress = introActive ? 0 : Math.max(0, Math.min(1, (vh - top) / (vh - 80)));
       const navbarBottom = navbar?.getBoundingClientRect().bottom ?? 0;
       const opacity = events ? getEventsGlobeOpacity(events.getBoundingClientRect(), navbarBottom, vh) : 1;
       const state = useIntroStore.getState();

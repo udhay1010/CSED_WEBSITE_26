@@ -8,7 +8,7 @@ function sample(seed) {
 
 // Restore the orderly equal-area surface; retain independent, subpixel radial variation.
 export function createParticleGeometry(isLand, count = PARTICLE_COUNT) {
-  const positions = [], colors = [], sizes = [], oceans = [];
+  const positions = [], colors = [], sizes = [], oceans = [], scatter = [];
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i++) {
     const random = sample(i);
@@ -29,12 +29,14 @@ export function createParticleGeometry(isLand, count = PARTICLE_COUNT) {
     else colors.push(red ? brightness : brightness * 0.96, red ? 0.025 : brightness * 0.97, red ? 0.055 : brightness);
     sizes.push(1.45 + random * 0.95);
     oceans.push(land ? 0 : 1);
+    scatter.push(sample(i + 200001) * 2 - 1, sample(i + 400001) * 1.8 - 1, sample(i + 600001));
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('aColor', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
   geometry.setAttribute('aOcean', new THREE.Float32BufferAttribute(oceans, 1));
+  geometry.setAttribute('aScatter', new THREE.Float32BufferAttribute(scatter, 3));
   geometry.computeBoundingSphere();
   return geometry;
 }

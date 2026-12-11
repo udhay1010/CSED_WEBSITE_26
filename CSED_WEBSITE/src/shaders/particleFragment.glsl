@@ -2,6 +2,7 @@ varying vec3 vColor;
 varying float vAlpha;
 varying float vOcean;
 varying float vFacing;
+varying float vScatter;
 uniform float uColorInvert;
 uniform float uHalo;
 void main() {
@@ -10,6 +11,7 @@ void main() {
   if (uHalo > 0.5) {
     float white = step(0.2, vColor.g) * (1.0 - vOcean);
     vec3 glow = mix(vec3(1.0, 0.045, 0.1), vec3(1.0, 0.6, 0.65), white);
+    glow = mix(glow, vColor, vScatter);
     gl_FragColor = vec4(glow, exp(-d * d * 20.0) * vAlpha * 0.6);
     return;
   }

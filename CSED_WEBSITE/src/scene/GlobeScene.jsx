@@ -71,6 +71,7 @@ export default function GlobeScene() {
   return (
     <SceneBoundary>
       <Canvas
+        resize={{ offsetSize: true }}
         camera={{ position: [0, 0, CAMERA_DISTANCE], fov: CAMERA_FOV, near: 0.1, far: 150 }}
         gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         dpr={[1, compact ? 1.25 : 1.5]}

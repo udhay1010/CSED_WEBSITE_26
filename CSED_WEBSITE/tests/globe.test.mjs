@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as framing from '../src/scene/Particles/particleConfig.js';
 import { createParticleGeometry } from '../src/scene/Particles/ParticleGeometry.js';
+import { maskGlobeFromCanvas } from '../src/utils/globeStarMask.js';
 
-test('camera framing preserves the horizon and half-clipped final globe at every size', () => {
+test('camera framing preserves the Home horizon without shrinking or moving for About', () => {
   assert.equal(typeof framing.getGlobePose, 'function', 'one shared camera-aware globe pose is required');
   for (const [width, height] of [[1536, 1024], [1024, 768], [768, 1024], [390, 844]]) {
     const d = framing.CAMERA_DISTANCE;
@@ -13,16 +14,70 @@ test('camera framing preserves the horizon and half-clipped final globe at every
     // The target's globe crop starts just above a horizon at 68% desktop / 64% mobile.
     assert.ok(Math.abs((home.y + q * d) / Math.sqrt(1 + q * q) + home.radius) < 1e-7);
     assert.ok(Math.abs(home.radius - halfHeight * 1.25) < 1e-7, 'initial curvature follows the target crop');
-    const end = framing.getGlobePose(width, height, 1);
-    const projectedCentreX = end.x * d / (d * d - end.radius * end.radius);
-    assert.ok(Math.abs(projectedCentreX + halfHeight * width / height / d) < 1e-7);
-    let last = home.radius;
     for (let i = 1; i <= 100; i++) {
       const pose = framing.getGlobePose(width, height, i / 100);
-      assert.ok(pose.radius <= last && Number.isFinite(pose.x + pose.y));
-      last = pose.radius;
+      assert.deepEqual(pose, home);
     }
     assert.deepEqual(framing.getGlobePose(width, height, 0), home, 'reverse scroll is deterministic');
+  }
+});
+
+test('landing star clipping follows the perspective Earth silhouette at desktop and mobile sizes', () => {
+  for (const [width, height] of [[1536, 1024], [768, 1024], [390, 844]]) {
+    const ellipse = framing.getGlobeScreenEllipse(width, height);
+    const globe = framing.getGlobePose(width, height);
+    const distance = framing.CAMERA_DISTANCE;
+    const scale = 2 * distance * Math.tan(framing.CAMERA_FOV * Math.PI / 360) / height;
+    assert.ok(Math.abs(ellipse.y - ellipse.radiusY - height * (width < 768 ? 0.64 : 0.68)) < 1e-7);
+    for (let index = 0; index < 16; index++) {
+      const angle = index * Math.PI / 8;
+      const x = ellipse.radiusX * Math.cos(angle) * scale;
+      const y = (height / 2 - ellipse.y - ellipse.radiusY * Math.sin(angle)) * scale;
+      const discriminant = (distance * distance + globe.y * y) ** 2
+        - (x * x + y * y + distance * distance) * (distance * distance + globe.y * globe.y - globe.radius * globe.radius);
+      assert.ok(Math.abs(discriminant) < 1e-6, 'mask edge is tangent to the actual globe');
+    }
+  }
+});
+
+test('star exclusion follows the fixed Earth during scroll and releases as it dissolves', () => {
+  for (const [width, height] of [[1536, 1024], [390, 844]]) {
+    const ellipse = framing.getGlobeScreenEllipse(width, height);
+    const ctx = { save() {}, restore() {}, beginPath() {}, fill() {}, ellipse(...args) { this.edge = args; } };
+    maskGlobeFromCanvas(ctx, width, height, -220, 0);
+    assert.equal(ctx.edge[1], ellipse.y + 220, 'mask stays aligned in viewport coordinates');
+    assert.equal(ctx.globalAlpha, 1);
+    assert.equal(ctx.globalCompositeOperation, 'destination-out');
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.225);
+    assert.equal(ctx.globalAlpha, 0.5, 'stars return progressively, not as a hard cutout');
+    ctx.edge = null;
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.45);
+    assert.equal(ctx.edge, null, 'no stale exclusion after dissolution');
+    maskGlobeFromCanvas(ctx, width, height, 0, 0);
+    assert.equal(ctx.edge[1], ellipse.y, 'reverse scroll restores the original mask');
+  }
+});
+
+test('star destinations are stable, sparse and spread across the viewport at both particle budgets', () => {
+  for (const count of [48000, framing.PARTICLE_COUNT]) {
+    const geometry = createParticleGeometry(lat => lat > 0, count);
+    const again = createParticleGeometry(lat => lat > 0, count);
+    const scatter = geometry.getAttribute('aScatter');
+    assert.equal(scatter.count, geometry.getAttribute('position').count);
+    assert.deepEqual(scatter.array, again.getAttribute('aScatter').array);
+    const quadrants = [0, 0, 0, 0];
+    let stars = 0;
+    for (let index = 0; index < scatter.count; index++) {
+      const x = scatter.getX(index), y = scatter.getY(index), seed = scatter.getZ(index);
+      assert.ok(x >= -1 && x <= 1 && y >= -1 && y <= 0.8 && seed >= 0 && seed <= 1);
+      if (seed >= 0.994) {
+        stars++;
+        quadrants[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]++;
+      }
+    }
+    assert.ok(stars > scatter.count * 0.004 && stars < scatter.count * 0.008);
+    assert.ok(quadrants.every(count => count > stars * 0.15));
+    geometry.dispose(); again.dispose();
   }
 });
 

@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { latLonToVec3 } from '../../utils/globeUtils';
+import { useIntroStore } from '../../store/introStore';
 
 const LAND_ANCHORS = [
   // Northern land anchors keep several silhouette links visible in the cropped hero.
@@ -29,9 +30,10 @@ const vertexShader = `
 const fragmentShader = `
   uniform float uSize;
   uniform float uGlow;
+  uniform float uOpacity;
   varying float vAlpha;
   void main() {
-    float alpha = vAlpha;
+    float alpha = vAlpha * uOpacity;
     if (uSize > 0.0) {
       float d = length(gl_PointCoord - 0.5);
       if (d > 0.5) discard;
@@ -56,7 +58,7 @@ function ConnectionGeometry({ data }) {
 }
 function ConnectionMaterial({ size = 0, glow = false }) {
   return <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} transparent depthWrite={false}
-    uniforms={{ uSize: { value: size }, uGlow: { value: glow ? 1 : 0 }, uPixelRatio: { value: 1 } }} />;
+    uniforms={{ uSize: { value: size }, uGlow: { value: glow ? 1 : 0 }, uPixelRatio: { value: 1 }, uOpacity: { value: 1 } }} />;
 }
 
 export default function GlobeConnections({ isLand, reducedMotion }) {
@@ -92,6 +94,10 @@ export default function GlobeConnections({ isLand, reducedMotion }) {
   }, [isLand, shortViewport]);
 
   useFrame(({ clock, camera, gl }) => {
+    const opacity = Math.max(0, 1 - useIntroStore.getState().scrollProgress * 4);
+    group.current.children.forEach(child => {
+      if (child.material.uniforms?.uOpacity) child.material.uniforms.uOpacity.value = opacity;
+    });
     nodes.current.material.uniforms.uPixelRatio.value = gl.getPixelRatio();
     glow.current.material.uniforms.uPixelRatio.value = gl.getPixelRatio();
     if (!pulse.current || reducedMotion || routes.length === 0) return;
@@ -105,7 +111,7 @@ export default function GlobeConnections({ isLand, reducedMotion }) {
     scratch.view.copy(camera.position).sub(scratch.anchor).normalize();
     const facing = scratch.normal.dot(scratch.view);
     pulse.current.visible = facing > -0.01;
-    pulse.current.material.opacity = THREE.MathUtils.smoothstep(facing, -0.01, 0.06);
+    pulse.current.material.opacity = THREE.MathUtils.smoothstep(facing, -0.01, 0.06) * opacity;
   });
   return <group ref={group}>
     <lineSegments><ConnectionGeometry data={lines} /><ConnectionMaterial /></lineSegments>

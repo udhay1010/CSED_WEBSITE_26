@@ -18,6 +18,7 @@ const atmosphereVertex = `
     gl_Position = projectionMatrix * view;
   }`;
 const atmosphereFragment = `
+  uniform float uOpacity;
   varying vec3 vViewPosition;
   varying vec3 vCenter;
   varying float vRadius;
@@ -26,21 +27,23 @@ const atmosphereFragment = `
     float altitude = max(0.0, impact / vRadius - 1.0);
     float edge = exp(-pow(altitude / 0.003, 1.4)) * 0.0672;
     float haze = exp(-pow(altitude / 0.016, 1.2)) * 0.168;
-    gl_FragColor = vec4(1.0, 0.055, 0.1, edge + haze);
+    gl_FragColor = vec4(1.0, 0.055, 0.1, (edge + haze) * uOpacity);
   }`;
 
 export default function GlobeMesh({ isLand, compact, reducedMotion }) {
-  const outer = useRef(), spin = useRef();
+  const outer = useRef(), spin = useRef(), core = useRef(), atmosphere = useRef();
   useFrame(({ size }, delta) => {
     const p = useIntroStore.getState().scrollProgress;
     const pose = getGlobePose(size.width, size.height, p);
     outer.current.position.set(pose.x, pose.y, 0);
     outer.current.scale.setScalar(pose.radius);
+    core.current.visible = p === 0;
+    atmosphere.current.uniforms.uOpacity.value = Math.max(0, 1 - p * 4);
     if (!reducedMotion) spin.current.rotation.y += Math.min(delta, 0.05) * GLOBE_ROTATION_SPEED;
   }, -1);
   return (
     <group ref={outer}>
-      <mesh>
+      <mesh ref={core}>
         <sphereGeometry args={[0.998, 192, 128]} />
         {/* Depth-only core hides far-side links without painting over the page. */}
         <meshBasicMaterial colorWrite={false} />
@@ -54,7 +57,7 @@ export default function GlobeMesh({ isLand, compact, reducedMotion }) {
       </group>
       <mesh>
         <sphereGeometry args={[1.025, 192, 128]} />
-        <shaderMaterial vertexShader={atmosphereVertex} fragmentShader={atmosphereFragment} transparent depthWrite={false} side={BackSide} />
+        <shaderMaterial ref={atmosphere} uniforms={{ uOpacity: { value: 1 } }} vertexShader={atmosphereVertex} fragmentShader={atmosphereFragment} transparent depthWrite={false} side={BackSide} />
       </mesh>
     </group>
   );

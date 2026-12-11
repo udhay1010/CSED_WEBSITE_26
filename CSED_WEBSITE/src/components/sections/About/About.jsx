@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from "react";
 import gsap from "gsap";
 import SplitType from "split-type";
 import KineticTitle from "./KineticTitle";
+import ShootingStars from "../../effects/ShootingStars";
 import { useIntroStore } from "../../../store/introStore";
 import "./About.css";
 
@@ -292,20 +293,15 @@ export default function About() {
   return (
     <section
       id="about"
-      data-nav-theme="light"
+      data-nav-theme="dark"
       ref={containerRef}
-      className="relative w-full text-black flex overflow-hidden mt-[80px]"
+      className="relative w-full text-white flex overflow-hidden mt-[80px]"
       style={{
         height: "calc(100vh - 80px)",
         /* No z-index here so it doesn't create a stacking context */
       }}
     >
-      {/* 
-        Full white background for About section. 
-        z-index 0 puts it behind the GlobeScene canvas (which is z-index 5).
-      */}
-      <div className="absolute inset-0 bg-white" style={{ zIndex: 0 }} />
-
+      <ShootingStars />
       <div style={revealStyle} className="absolute inset-0 pointer-events-none z-30">
         <canvas ref={rayCanvasRef} className="absolute top-0 left-0" style={{ opacity: 1 }} />
       </div>
@@ -320,11 +316,11 @@ export default function About() {
       {/* Left spacer column — purely to push content rightwards, transparent so globe shows through */}
       <div className="w-[35%] h-full hidden md:block pointer-events-none flex-shrink-0 relative" style={{ zIndex: 20 }} />
 
-      {/* Right content column — white background, text readable above canvas */}
+      {/* Right content column — text readable above canvas */}
       <div className="about-content w-full md:w-[65%] h-full relative" style={{ zIndex: 20 }}>
         <div style={revealStyle} className="w-full h-full flex flex-col justify-center px-6 sm:px-10">
 
-        <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-black mb-6 md:mb-8">
+        <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white mb-6 md:mb-8">
           <span ref={taglineRef} className="anim-tagline">Our Social Entrepreneurship Journey</span>
           <span ref={starRef} className="text-[#E50914] text-2xl md:text-4xl inline-block origin-center filter drop-shadow-[0_0_8px_rgba(229,9,20,0.5)]">✦</span>
         </div>

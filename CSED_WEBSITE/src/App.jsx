@@ -8,6 +8,7 @@ import Events   from "./components/sections/Events/Events";
 import Blogs    from "./components/sections/Blogs/Blogs";
 import Board    from "./components/sections/Board/Board";
 import GlobeScene from "./scene/GlobeScene";
+import WordIntro from "./components/sections/Home/Intro/WordIntro";
 import { useIntroStore } from "./store/introStore";
 import "./App.css";
 
@@ -71,6 +72,7 @@ function App() {
 
   return (
     <>
+      <WordIntro />
       {/* ── Persistent Three.js globe canvas — fixed, z-5 ── */}
       <div aria-hidden="true" data-globe-stage style={{
         position: "fixed",
@@ -86,7 +88,7 @@ function App() {
       {/* ── Scrollable HTML content ── */}
       {/* No z-index here so it doesn't create a stacking context.
           Individual sections will manage their backgrounds (z-0) and text (z-20) */}
-      <div className="font-sans">
+      <div className="font-sans" data-site-content>
         <Navbar />
         <main>
           <Home />

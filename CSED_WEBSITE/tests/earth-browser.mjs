@@ -22,6 +22,34 @@ try {
     page.on('response', response => { if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1:5173')) errors.push(`${response.status()} ${response.url()}`); });
     await page.goto('http://127.0.0.1:5173');
     await page.waitForTimeout(2000);
+    if (await page.locator('.word-intro').count()) {
+      await page.keyboard.press('Tab');
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    const landingStars = await page.locator('.hero-dust').evaluate(async canvas => {
+      const { getGlobeScreenEllipse } = await import('/src/scene/Particles/particleConfig.js');
+      const earth = getGlobeScreenEllipse(canvas.clientWidth, innerHeight);
+      const ratio = canvas.width / canvas.clientWidth;
+      const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      let topAlpha = 0, lowerAlpha = 0, earthPixels = 0;
+      for (let offset = 3; offset < pixels.length; offset += 4) {
+        const pixel = (offset - 3) / 4;
+        const x = (pixel % canvas.width) / ratio, y = Math.floor(pixel / canvas.width) / ratio;
+        if (y < innerHeight * 0.25) topAlpha = Math.max(topAlpha, pixels[offset]);
+        if (y > innerHeight * 0.5) lowerAlpha = Math.max(lowerAlpha, pixels[offset]);
+        if (((x - earth.x) / earth.radiusX) ** 2 + ((y - earth.y) / earth.radiusY) ** 2 < 0.99 && pixels[offset] > 0) earthPixels++;
+      }
+      return { topAlpha, lowerAlpha, earthPixels };
+    });
+    assert.ok(landingStars.lowerAlpha > landingStars.topAlpha && landingStars.lowerAlpha > 60, `${name}: landing stars brighten toward the bottom`);
+    assert.equal(landingStars.earthPixels, 0, `${name}: no landing stars or dust inside Earth`);
+    assert.deepEqual(await page.evaluate(() => ({
+      home: getComputedStyle(document.querySelector('#home')).backgroundColor,
+      about: getComputedStyle(document.querySelector('#about')).backgroundColor,
+      theme: document.querySelector('#about').dataset.navTheme,
+      tagline: getComputedStyle(document.querySelector('#about .anim-tagline')).color,
+      backdrop: [...document.querySelector('#about').children].some(element => getComputedStyle(element).backgroundColor === 'rgb(255, 255, 255)'),
+    })), { home: 'rgba(0, 0, 0, 0)', about: 'rgba(0, 0, 0, 0)', theme: 'dark', tagline: 'rgb(255, 255, 255)', backdrop: false });
     await page.evaluate(async () => {
       document.documentElement.style.scrollBehavior = 'auto';
       const canvas = document.querySelector('[data-globe-stage] canvas');
@@ -45,12 +73,75 @@ try {
         const stage = document.querySelector('[data-globe-stage]');
         const canvas = stage.querySelector('canvas');
         const root = window.earthTestRoot.getState();
-        const geometries = [], rotations = [];
+        const geometries = [], rotations = [], particles = [];
         root.scene.traverse(o => { if (o.isPoints) { geometries.push(o.geometry.uuid); rotations.push(o.parent.rotation.y); } });
+        root.scene.traverse(o => {
+          if (o.isPoints && o.material.uniforms.uScatter) particles.push({
+            scatter: o.material.uniforms.uScatter.value,
+            viewport: o.material.uniforms.uViewport.value.toArray(),
+            destinations: o.geometry.getAttribute('aScatter').count,
+            culled: o.frustumCulled,
+          });
+        });
+        const outer = root.scene.children[0];
         const nestedScrollers = [...document.querySelectorAll('body *')].filter(el => /^(auto|scroll)$/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1).length;
-        return { progress: useIntroStore.getState().scrollProgress, opacity: Number(stage.style.opacity), persistent: canvas.testMarker === 'persistent', sameGeometry: JSON.stringify(geometries) === JSON.stringify(window.earthTestGeometry), rotations, calls: root.gl.info.render.calls, points: root.gl.info.render.points, nestedScrollers, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollbar: getComputedStyle(document.documentElement).scrollbarWidth, webgl: !!canvas.getContext('webgl2'), scrollY };
+        return { particles, pose: { x: outer.position.x, y: outer.position.y, radius: outer.scale.x }, progress: useIntroStore.getState().scrollProgress, opacity: Number(stage.style.opacity), persistent: canvas.testMarker === 'persistent', sameGeometry: JSON.stringify(geometries) === JSON.stringify(window.earthTestGeometry), rotations, calls: root.gl.info.render.calls, points: root.gl.info.render.points, nestedScrollers, width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollbar: getComputedStyle(document.documentElement).scrollbarWidth, webgl: !!canvas.getContext('webgl2'), scrollY };
       });
       assert.ok(Math.abs(data.progress - p) < 0.01, `${name}/${state}: scroll progress ${data.progress}`);
+      if (state === 'early' || state === 'middle') {
+        const restoredStars = await page.locator('.hero-dust').evaluate(async canvas => {
+          const { getGlobeScreenEllipse } = await import('/src/scene/Particles/particleConfig.js');
+          const earth = getGlobeScreenEllipse(canvas.clientWidth, innerHeight);
+          const top = canvas.getBoundingClientRect().top;
+          const ratio = canvas.width / canvas.clientWidth;
+          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+          let stars = 0;
+          for (let offset = 3; offset < pixels.length; offset += 4) {
+            if (pixels[offset] < 20) continue;
+            const pixel = (offset - 3) / 4;
+            const x = (pixel % canvas.width) / ratio;
+            const y = Math.floor(pixel / canvas.width) / ratio;
+            if (y + top < 0 || y + top > innerHeight) continue;
+            const horizontal = ((x - earth.x) / earth.radiusX) ** 2;
+            const oldMask = horizontal + ((y - earth.y) / earth.radiusY) ** 2;
+            const currentMask = horizontal + ((y + top - earth.y) / earth.radiusY) ** 2;
+            if (oldMask < 0.99 && currentMask > 1.01) stars++;
+          }
+          return stars;
+        });
+        assert.ok(restoredStars > 0, `${name}/${state}: stars fill the stale Earth cutout during scroll`);
+      }
+      assert.equal(data.pose.x, 0, 'Earth never moves left');
+      assert.equal(data.particles.length, 2, 'surface and halo use the existing particles');
+      for (const particle of data.particles) {
+        assert.ok(Math.abs(particle.scatter - p) < 0.01);
+        assert.ok(particle.destinations > 10000 && particle.viewport.every(value => value > 0));
+        assert.equal(particle.culled, false, 'scattered stars cannot be culled with the Home sphere');
+      }
+      const home = results.find(result => result.name === name && result.state === 'top');
+      if (home) assert.deepEqual(data.pose, home.pose, 'Earth keeps its original scale and position');
+      if (state === 'final') {
+        const glow = await page.evaluate(() => {
+          const root = window.earthTestRoot.getState();
+          let halo;
+          root.scene.traverse(object => { if (object.isPoints && object.material.uniforms.uHalo?.value === 1) halo = object; });
+          const context = root.gl.getContext();
+          const pixels = new Uint8Array(context.drawingBufferWidth * context.drawingBufferHeight * 4);
+          const alpha = () => {
+            root.gl.render(root.scene, root.camera);
+            context.readPixels(0, 0, context.drawingBufferWidth, context.drawingBufferHeight, context.RGBA, context.UNSIGNED_BYTE, pixels);
+            let total = 0;
+            for (let index = 3; index < pixels.length; index += 4) total += pixels[index];
+            return total;
+          };
+          const illuminated = alpha();
+          halo.visible = false;
+          const cores = alpha();
+          halo.visible = true;
+          return { illuminated, cores };
+        });
+        assert.ok(glow.cores > 0 && glow.illuminated > glow.cores * 1.2, `${name}: About stars have luminous halos, not just point cores`);
+      }
       assert.ok(data.persistent && data.webgl && data.sameGeometry, 'one persistent WebGL canvas and unchanged particle geometry');
       assert.equal(data.width, data.scrollWidth, 'no horizontal overflow');
       assert.equal(data.scrollbar, 'none');
