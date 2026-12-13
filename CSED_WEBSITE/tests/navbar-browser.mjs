@@ -37,7 +37,7 @@ try {
         probe.textContent = 'ABOUT CONTENT BLEED TEST'; document.body.append(probe);
       });
       const after = await page.screenshot({ clip: { x: 0, y: 0, width, height: 81 } });
-      assert.ok(before.equals(after), `${name}/${label}: navbar completely occludes content at z-index 59`);
+      assert.ok(!before.equals(after), `${name}/${label}: frosted navbar lets the background show through`);
       await page.locator('#bleed-probe').evaluate(e => e.remove());
     };
     await isolated('home'); await page.screenshot({ path: `${output}/${name}-home.png` });
@@ -59,7 +59,7 @@ try {
     const stoppedScroll = await page.evaluate(() => scrollY);
     await page.clock.runFor(250);
     const middle = await state(); assert.ok(middle.cut > 32 && middle.cut < 48, '550ms automatic midpoint');
-    assert.ok(middle.ink.includes(`${middle.cut}px`)); assert.ok(Math.abs(parseFloat(middle.clip.slice(6)) - middle.cut) < 0.001);
+    assert.ok(middle.ink.includes(`${middle.cut}px`));
     await isolated('middle'); await page.screenshot({ path: `${output}/${name}-middle.png` });
     if (width >= 640) {
       await page.locator('.nav-join').hover();
@@ -78,7 +78,7 @@ try {
     await page.clock.runFor(400);
     assert.equal(await page.evaluate(() => scrollY), stoppedScroll, 'animation completes without more scrolling');
     assert.equal((await state()).theme, 'light'); assert.equal((await state()).transition, 'idle');
-    assert.equal((await state()).background, 'rgb(255, 255, 255)'); assert.equal((await state()).height, 81);
+    assert.equal((await state()).background, 'rgba(255, 255, 255, 0.48)'); assert.equal((await state()).height, 81);
     await isolated('end'); await page.screenshot({ path: `${output}/${name}-end.png` });
     await boundary('about', 82); assert.equal((await state()).transition, 'idle', 'one-pixel upward movement holds the theme');
     await boundary('about', 83); assert.equal((await state()).incoming, 'dark', 'Home theme activates at first reappearance, not Home top');
@@ -121,7 +121,7 @@ try {
     if (width < 1024) {
       await page.getByRole('button', { name: 'Toggle navigation' }).click();
       assert.equal(await page.getByRole('button', { name: 'Toggle navigation' }).getAttribute('aria-expanded'), 'true');
-      assert.equal(await page.locator('nav > div').nth(1).evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(11, 11, 11)');
+      assert.equal(await page.locator('nav > div').nth(1).evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(11, 11, 11, 0.88)');
       await page.screenshot({ path: `${output}/${name}-menu.png` });
     }
     await page.locator('nav').getByRole('button', { name: 'About', exact: true }).click();

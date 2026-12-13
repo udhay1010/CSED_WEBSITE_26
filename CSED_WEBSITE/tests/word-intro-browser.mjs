@@ -75,13 +75,16 @@ try {
       const first = frames.find(frame => frame.active);
       const last = frames.find(frame => first && frame.time > first.time && !frame.active);
       const style = getComputedStyle(document.documentElement);
-      const zooms = frames.filter(frame => frame.active && frame.zoom > 0).map(frame => frame.zoom);
+      const zoomFrames = frames.filter(frame => frame.active && frame.zoom > 0);
+      const zooms = zoomFrames.map(frame => frame.zoom);
+      const rates = zoomFrames.slice(6).map((frame, index) => Math.log(frame.zoom / zoomFrames[index].zoom) * 1000 / (frame.time - zoomFrames[index].time));
       const scales = frames.filter(frame => frame.active).map(frame => frame.pageScale);
-      return { duration: last.time - first.time, forwardOnly: zooms.every((zoom, index) => index === 0 || zoom >= zooms[index - 1]), maxZoom: Math.max(...zooms), landingZoomsIn: Math.min(...scales) < 0.85 && Math.max(...scales) > 0.99 && scales.every((scale, index) => index === 0 || scale >= scales[index - 1]), allTop: frames.every(frame => frame.y === 0), ink: window.introInk, red: style.getPropertyValue('--red').trim(), neutral: style.getPropertyValue('--white').trim(), words: [...window.introWords], overflow: document.documentElement.scrollWidth > innerWidth };
+      return { duration: last.time - first.time, forwardOnly: zooms.every((zoom, index) => index === 0 || zoom >= zooms[index - 1]), maxZoom: Math.max(...zooms), maxZoomRate: Math.max(...rates), landingZoomsIn: Math.min(...scales) < 0.9 && Math.max(...scales) > 0.99 && scales.every((scale, index) => index === 0 || scale >= scales[index - 1]), allTop: frames.every(frame => frame.y === 0), ink: window.introInk, red: style.getPropertyValue('--red').trim(), neutral: style.getPropertyValue('--white').trim(), words: [...window.introWords], overflow: document.documentElement.scrollWidth > innerWidth };
     });
     assert.ok(evidence.duration < 4900 && evidence.duration > 4000);
     assert.ok(evidence.allTop && !evidence.overflow);
     assert.ok(evidence.forwardOnly && evidence.maxZoom > 10, 'camera-like movement goes through the text and never zooms back out');
+    assert.ok(evidence.maxZoomRate < 2.2, 'zoom accelerates continuously without the late rush through the letters');
     assert.ok(evidence.landingZoomsIn, 'landing moves forward from behind the text');
     assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || frame.wordOpacity < 0.01 || frame.copy < 0.01)), 'giant words never overlap the revealed landing content');
     assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || frame.copy < 0.05 || Math.abs(frame.earthBottom - innerHeight) < 1)), 'Earth remains anchored to the viewport bottom throughout the reveal');

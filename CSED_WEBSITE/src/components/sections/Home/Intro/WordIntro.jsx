@@ -15,7 +15,7 @@ export default function WordIntro() {
     const title = document.getElementById('hero-title');
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const controller = new AbortController();
-    const visual = { approach: 0, dive: 0, words: 0, solid: 1, opacity: 1 };
+    const visual = { travel: 0, words: 0, solid: 1, opacity: 1 };
     const resolution = 2;
     let solid, texture, centerX = 0, centerY = 0, focusX = 0, finished = false;
     let timeline, deadline;
@@ -39,16 +39,17 @@ export default function WordIntro() {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-      const zoom = 1 + 0.32 * visual.approach + 12.68 * visual.dive;
-      ctx.translate(centerX - focusX * zoom * visual.dive, centerY);
+      const zoom = 14 ** (visual.travel * visual.travel);
+      canvas.dataset.zoom = zoom.toFixed(3);
+      canvas.dataset.words = visual.words.toFixed(3);
+      canvas.dataset.opacity = visual.opacity.toFixed(3);
+      if (visual.opacity === 0) return;
+      ctx.translate(centerX - focusX * zoom * visual.travel, centerY);
       ctx.scale(zoom, zoom);
       ctx.globalAlpha = visual.solid * visual.opacity;
       ctx.drawImage(solid, -solid.width / resolution / 2, -solid.height / resolution / 2, solid.width / resolution, solid.height / resolution);
       ctx.globalAlpha = visual.words * visual.opacity;
       ctx.drawImage(texture, -texture.width / resolution / 2, -texture.height / resolution / 2, texture.width / resolution, texture.height / resolution);
-      canvas.dataset.zoom = zoom.toFixed(3);
-      canvas.dataset.words = visual.words.toFixed(3);
-      canvas.dataset.opacity = visual.opacity.toFixed(3);
     };
     const rebuild = () => {
       if (finished) return;
@@ -115,14 +116,13 @@ export default function WordIntro() {
     rebuild();
     document.fonts.ready.then(rebuild);
     timeline = gsap.timeline({ onUpdate: draw, onComplete: () => finish() });
-    timeline.to(visual, { approach: 1, duration: 3, ease: 'power1.inOut' }, 0)
-      .to(visual, { words: 1, duration: 2.1, ease: 'power1.inOut' }, 0.5)
-      .to(visual, { solid: 0.08, duration: 2.1, ease: 'power1.inOut' }, 0.5)
-      .to(visual, { dive: 1, duration: 0.95, ease: 'power3.in' }, 2.7)
-      .to(visual, { opacity: 0, duration: 0.35, ease: 'power1.in' }, 3.3)
-      .to(root, { '--intro-veil': 0, duration: 0.35, ease: 'power1.inOut' }, 3.65)
-      .to(root, { '--intro-page-scale': 1, duration: 0.8, ease: 'power2.out' }, 3.7)
-      .to(root, { '--intro-earth': 1, '--intro-copy': 1, duration: 0.8, ease: 'power1.out' }, 3.7);
+    timeline.to(visual, { travel: 1, duration: 3.65, ease: 'sine.inOut' }, 0)
+      .to(visual, { words: 1, duration: 2.3, ease: 'sine.inOut' }, 0.25)
+      .to(visual, { solid: 0.08, duration: 2.3, ease: 'sine.inOut' }, 0.25)
+      .to(visual, { opacity: 0, duration: 0.5, ease: 'sine.inOut' }, 3.15)
+      .to(root, { '--intro-veil': 0, duration: 0.45, ease: 'sine.inOut' }, 3.65)
+      .to(root, { '--intro-page-scale': 1, duration: 0.85, ease: 'sine.inOut' }, 3.65)
+      .to(root, { '--intro-earth': 1, '--intro-copy': 1, duration: 0.85, ease: 'sine.inOut' }, 3.65);
     deadline = setTimeout(() => finish(), 4700);
     const options = { signal: controller.signal, passive: true };
     window.addEventListener('scroll', () => { if (window.scrollY > 4) finish(); }, options);

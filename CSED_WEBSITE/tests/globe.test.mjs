@@ -58,7 +58,7 @@ test('star exclusion follows the fixed Earth during scroll and releases as it di
   }
 });
 
-test('star destinations are stable, sparse and spread across the viewport at both particle budgets', () => {
+test('About stars are stable, sparse and progressively denser toward the top at both particle budgets', () => {
   for (const count of [48000, framing.PARTICLE_COUNT]) {
     const geometry = createParticleGeometry(lat => lat > 0, count);
     const again = createParticleGeometry(lat => lat > 0, count);
@@ -66,17 +66,22 @@ test('star destinations are stable, sparse and spread across the viewport at bot
     assert.equal(scatter.count, geometry.getAttribute('position').count);
     assert.deepEqual(scatter.array, again.getAttribute('aScatter').array);
     const quadrants = [0, 0, 0, 0];
+    const bands = [0, 0, 0, 0];
     let stars = 0;
     for (let index = 0; index < scatter.count; index++) {
       const x = scatter.getX(index), y = scatter.getY(index), seed = scatter.getZ(index);
       assert.ok(x >= -1 && x <= 1 && y >= -1 && y <= 0.8 && seed >= 0 && seed <= 1);
-      if (seed >= 0.994) {
+      const density = 0.0002 + 0.0108 * Math.max(0, Math.min(1, (y + 1) / 1.8)) ** 3;
+      if (seed >= 1 - density) {
         stars++;
         quadrants[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]++;
+        bands[Math.min(3, Math.floor((0.8 - y) / 1.8 * 4))]++;
       }
     }
-    assert.ok(stars > scatter.count * 0.004 && stars < scatter.count * 0.008);
-    assert.ok(quadrants.every(count => count > stars * 0.15));
+    assert.ok(stars > scatter.count * 0.002 && stars < scatter.count * 0.004);
+    assert.ok(quadrants.every(count => count > 0));
+    assert.ok(bands.every((count, index) => index === 0 || count < bands[index - 1]), `density decreases in each band from top to bottom: ${bands}`);
+    assert.ok(bands[0] > bands[2] * 4 && bands[0] > bands[3] * 10 && bands[3] > 0, 'middle is sparse and bottom is nearly empty compared with the top');
     geometry.dispose(); again.dispose();
   }
 });

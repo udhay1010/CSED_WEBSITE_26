@@ -1,17 +1,18 @@
 .intro-nav {
   isolation: isolate;
-  background: var(--nav-from-bg, var(--bg));
+  background: rgba(18, 18, 24, 0.32);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
   border-bottom: 1px solid transparent;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
 }
 
-.intro-nav::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--nav-to-bg, var(--bg));
-  clip-path: inset(var(--nav-cut, 80px) 0 0);
+.intro-nav[data-theme='light'] {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.nav-mobile-menu {
+  background: rgba(11, 11, 11, 0.88);
 }
 
 .nav-ink {
@@ -44,5 +45,6 @@
 }
 
 @media (forced-colors: active) {
+  .intro-nav, .nav-mobile-menu { background: Canvas; border-color: ButtonText; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .intro-nav .nav-ink { background: none; color: ButtonText; -webkit-text-fill-color: currentColor; }
 }

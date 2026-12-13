@@ -81,7 +81,7 @@ function Navbar() {
         </button>
       </div>
       {menuOpen && (
-        <div className="border-t border-white/5 bg-[var(--bg-secondary)] px-6 py-5 lg:hidden">
+        <div className="nav-mobile-menu border-t border-white/5 px-6 py-5 lg:hidden">
           {links.map((link) => (
             <button
               key={link}

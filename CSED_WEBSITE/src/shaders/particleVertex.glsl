@@ -28,7 +28,8 @@ void main() {
   vColor = aColor;
   vOcean = aOcean;
   vFacing = max(facing, 0.0);
-  float starAlpha = step(0.994, aScatter.z) * (0.95 + aScatter.x * 0.05);
+  float starDensity = mix(0.0002, 0.011, pow(clamp((aScatter.y + 1.0) / 1.8, 0.0, 1.0), 3.0));
+  float starAlpha = step(1.0 - starDensity, aScatter.z) * (0.95 + aScatter.x * 0.05);
   vAlpha = mix(vAlpha, starAlpha, scatter);
   vColor = mix(vColor, mix(vec3(1.0), vec3(1.0, 0.55, 0.62), step(0.5, aScatter.x)), scatter);
   vOcean = mix(vOcean, 0.0, scatter);

@@ -45,8 +45,6 @@ export function useNavbarForeground(rowRef) {
     let current = 'dark', desired = 'dark', transition = null;
     const paint = (from, to, progress) => {
       surface.style.setProperty('--nav-ink', getNavbarInk(from, to, progress, height));
-      surface.style.setProperty('--nav-from-bg', from === 'light' ? '#ffffff' : 'var(--bg)');
-      surface.style.setProperty('--nav-to-bg', to === 'light' ? '#ffffff' : 'var(--bg)');
       surface.style.setProperty('--nav-cut', `${height * (1 - progress)}px`);
       surface.dataset.theme = from;
       surface.dataset.incomingTheme = to;
