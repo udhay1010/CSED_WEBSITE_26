@@ -298,7 +298,8 @@ export default function About() {
       className="relative w-full text-white flex overflow-hidden mt-[80px]"
       style={{
         height: "calc(100vh - 80px)",
-        /* No z-index here so it doesn't create a stacking context */
+        /* No z-index here so it doesn't create a stacking context.
+           No background: the site background shows through. */
       }}
     >
       <ShootingStars />
@@ -358,12 +359,6 @@ export default function About() {
         <div ref={welcomeBlockRef} className="welcome-inline-block" style={{ display: "none" }}>
           <div ref={welcomeTextRef} className="welcome-inline-text" />
         </div>
-        </div>
-      </div>
-
-      <div className="absolute right-0 bottom-0 h-[45vh] sm:h-[55vh] md:h-[70vh] w-[70vw] sm:w-[50vw] md:w-[35vw] flex items-end justify-end z-0 pointer-events-none opacity-40 md:opacity-90">
-        <div style={revealStyle} className="w-full h-full">
-          <img src="/hero-portrait-csed.png" alt="CSED Hero Portrait" className="w-full h-full object-contain object-right-bottom" />
         </div>
       </div>
     </section>

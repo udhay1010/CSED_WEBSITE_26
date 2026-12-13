@@ -17,12 +17,12 @@ export default function KineticTitle({ startAnimation = false }) {
       onComplete: () => {
         if (aboutTopRef.current) aboutTopRef.current.classList.add("neon-flicker-red");
         if (aboutBottomRef.current) aboutBottomRef.current.classList.add("neon-flicker-red");
-        if (csedRef.current) csedRef.current.classList.add("neon-flicker-black");
+        if (csedRef.current) csedRef.current.classList.add("neon-flicker-light");
 
         flickerTimeout = window.setTimeout(() => {
           if (aboutTopRef.current) aboutTopRef.current.classList.remove("neon-flicker-red");
           if (aboutBottomRef.current) aboutBottomRef.current.classList.remove("neon-flicker-red");
-          if (csedRef.current) csedRef.current.classList.remove("neon-flicker-black");
+          if (csedRef.current) csedRef.current.classList.remove("neon-flicker-light");
         }, 6000);
       }
     });

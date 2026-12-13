@@ -11,8 +11,8 @@
   animation: flicker-red 2s infinite alternate;
 }
 
-.neon-flicker-black {
-  animation: flicker-black 2s infinite alternate;
+.neon-flicker-light {
+  animation: flicker-light 2s infinite alternate;
 }
 
 @keyframes flicker-red {
@@ -26,10 +26,10 @@
   }
 }
 
-@keyframes flicker-black {
+@keyframes flicker-light {
   0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
     opacity: 1;
-    text-shadow: 0 0 10px rgba(0, 0, 0, 0.4), 0 0 20px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 0 10px rgba(245, 245, 245, 0.4), 0 0 20px rgba(245, 245, 245, 0.2);
   }
   20%, 24%, 55% {
     opacity: 0.2;
@@ -315,8 +315,7 @@
 #about > div.about-content {
   position: absolute;
   left: 28%;
-  /* Reserve the portrait's rendered width (682:1024 inside its 35vw/70vh box). */
-  right: min(35vw, calc(70vh * 682 / 1024));
+  right: 0;
   width: auto;
   min-width: 0;
 }
@@ -325,7 +324,6 @@
   justify-content: flex-start;
   padding-top: clamp(168px, 21vh, 228px);
   padding-inline: 32px;
-  padding-right: 0;
 }
 
 #about .about-content > div > div:first-child {
@@ -342,7 +340,7 @@
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {
-  #about > div.about-content { left: 23%; right: 23%; }
+  #about > div.about-content { left: 23%; right: 0; }
   #about > .about-content > div { padding-inline: 24px; }
 }
 
