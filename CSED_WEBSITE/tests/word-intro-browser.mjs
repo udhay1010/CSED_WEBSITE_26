@@ -15,6 +15,26 @@ try {
       window.introFrames = [];
       window.introInk = [];
       window.introWords = new Set();
+      const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+        if (this.canvas.closest('.word-intro') && window.introStartTime === undefined) window.introStartTime = performance.now();
+        return drawImage.apply(this, args);
+      };
+      new MutationObserver(() => {
+        if (window.introStartTime !== undefined && window.introEndTime === undefined && !document.querySelector('.word-intro')) window.introEndTime = performance.now();
+      }).observe(document, { childList: true, subtree: true });
+      window.introDirections = { curved: 0, vertical: 0 };
+      const measureText = CanvasRenderingContext2D.prototype.measureText;
+      CanvasRenderingContext2D.prototype.measureText = function(text) {
+        if (['community', 'inclusion', 'listen', 'question', 'learn', 'build', 'impact', 'social entrepreneurship'].includes(text)) window.introWords.add(text);
+        return measureText.call(this, text);
+      };
+      const rotate = CanvasRenderingContext2D.prototype.rotate;
+      CanvasRenderingContext2D.prototype.rotate = function(angle) {
+        if (Math.abs(Math.cos(angle)) < 0.1) window.introDirections.vertical++;
+        else if (Math.abs(Math.sin(angle)) > 0.15) window.introDirections.curved++;
+        return rotate.call(this, angle);
+      };
       const fillText = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
         if (['C', 'S', 'E', 'D'].includes(text)) window.introInk.push({ letter: text, color: this.fillStyle });
@@ -27,8 +47,9 @@ try {
         const copy = Number(getComputedStyle(document.documentElement).getPropertyValue('--intro-copy')) || 0;
         const earthBottom = document.querySelector('[data-globe-stage]')?.getBoundingClientRect().bottom;
         const earthCanvasBottom = document.querySelector('[data-globe-stage] canvas')?.getBoundingClientRect().bottom;
-        window.introFrames.push({ time, y: scrollY, active: !!canvas, zoom: Number(canvas?.dataset.zoom || 0), wordOpacity: Number(canvas?.dataset.opacity || 0), copy, earthBottom, earthCanvasBottom, pageScale, pending: !!document.documentElement.dataset.wordIntro });
-        if (time < 7000) requestAnimationFrame(sample);
+        const earthOpacity = Number(getComputedStyle(document.documentElement).getPropertyValue('--intro-earth')) || 0;
+        window.introFrames.push({ time: performance.now(), y: scrollY, active: !!canvas, zoom: Number(canvas?.dataset.zoom || 0), wordOpacity: Number(canvas?.dataset.opacity || 0), copy, earthOpacity, earthBottom, earthCanvasBottom, pageScale, pending: !!document.documentElement.dataset.wordIntro });
+        if (time < 10000) requestAnimationFrame(sample);
       };
       requestAnimationFrame(sample);
     });
@@ -49,7 +70,12 @@ try {
     await page.evaluate(() => { document.querySelector('[data-globe-stage] canvas').testMarker = 'persistent'; });
     const before = await scene();
     assert.equal(await page.locator('.hero-actions').evaluate(element => getComputedStyle(element).visibility), 'hidden');
-    assert.equal(await page.locator('[data-site-content]').evaluate(element => getComputedStyle(element).opacity), '0', 'intro starts on a blank background, without the landing page');
+    assert.equal(await page.locator('[data-site-content]').evaluate(element => getComputedStyle(element).opacity), '0', 'landing copy waits for the word animation');
+    assert.deepEqual(await page.locator('.word-intro').evaluate(element => ({
+      background: getComputedStyle(element).backgroundColor,
+      veil: getComputedStyle(element, '::before').content,
+      earth: getComputedStyle(document.querySelector('[data-globe-stage]')).opacity,
+    })), { background: 'rgba(0, 0, 0, 0)', veil: 'none', earth: '0' }, 'transparent intro keeps Earth hidden until the hero reveal');
     assert.deepEqual(await page.locator('.word-intro').evaluate(element => {
       const bounds = element.getBoundingClientRect();
       return [bounds.width, bounds.height];
@@ -62,18 +88,18 @@ try {
     await page.waitForFunction(() => Number(document.querySelector('.word-intro canvas')?.dataset.zoom) > 3);
     await page.screenshot({ path: `${output}/${name}-portal.png` });
     await page.waitForFunction(() => Number(getComputedStyle(document.documentElement).getPropertyValue('--intro-copy')) > 0.2);
-    assert.equal(await page.locator('.word-intro canvas').evaluate(canvas => Number(canvas.dataset.opacity)), 0, 'words are completely gone before the landing page appears');
+    assert.ok(await page.locator('.word-intro canvas').evaluate(canvas => Number(canvas.dataset.opacity) > 0.1), 'hero fades in while CSED is still visible');
     await page.screenshot({ path: `${output}/${name}-handoff.png` });
     await page.locator('.word-intro').waitFor({ state: 'detached', timeout: 2500 });
     const after = await scene();
     assert.deepEqual(after.ids, before.ids, 'the existing Earth geometry is never replaced');
     assert.deepEqual(after.pose, before.pose, 'intro never moves or rescales Earth');
     assert.equal(after.canvas, 'persistent');
-    assert.ok(after.yaw > before.yaw && after.yaw - before.yaw < 0.16, 'Earth keeps its existing rotation speed and Asia-facing orientation');
+    assert.ok(after.yaw > before.yaw && after.yaw - before.yaw < 0.26, 'Earth keeps its existing rotation speed and Asia-facing orientation');
     const evidence = await page.evaluate(() => {
       const frames = window.introFrames;
-      const first = frames.find(frame => frame.active);
-      const last = frames.find(frame => first && frame.time > first.time && !frame.active);
+      const first = { time: window.introStartTime };
+      const last = { time: window.introEndTime };
       const style = getComputedStyle(document.documentElement);
       const zoomFrames = frames.filter(frame => frame.active && frame.zoom > 0);
       const zooms = zoomFrames.map(frame => frame.zoom);
@@ -81,18 +107,24 @@ try {
       const scales = frames.filter(frame => frame.active).map(frame => frame.pageScale);
       return { duration: last.time - first.time, forwardOnly: zooms.every((zoom, index) => index === 0 || zoom >= zooms[index - 1]), maxZoom: Math.max(...zooms), maxZoomRate: Math.max(...rates), landingZoomsIn: Math.min(...scales) < 0.9 && Math.max(...scales) > 0.99 && scales.every((scale, index) => index === 0 || scale >= scales[index - 1]), allTop: frames.every(frame => frame.y === 0), ink: window.introInk, red: style.getPropertyValue('--red').trim(), neutral: style.getPropertyValue('--white').trim(), words: [...window.introWords], overflow: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.ok(evidence.duration < 4900 && evidence.duration > 4000);
+    assert.ok(evidence.duration <= 6250 && evidence.duration >= 6000, `intro takes 6–6.25 seconds (measured ${evidence.duration}ms)`);
+    assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || Math.abs(frame.earthOpacity - frame.copy) < 0.001)), 'Earth and hero copy reveal together throughout the intro');
     assert.ok(evidence.allTop && !evidence.overflow);
     assert.ok(evidence.forwardOnly && evidence.maxZoom > 10, 'camera-like movement goes through the text and never zooms back out');
     assert.ok(evidence.maxZoomRate < 2.2, 'zoom accelerates continuously without the late rush through the letters');
     assert.ok(evidence.landingZoomsIn, 'landing moves forward from behind the text');
-    assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || frame.wordOpacity < 0.01 || frame.copy < 0.01)), 'giant words never overlap the revealed landing content');
+    assert.ok(await page.evaluate(() => {
+      const overlap = window.introFrames.filter(frame => frame.active && frame.copy > 0.01 && frame.wordOpacity > 0.01);
+      const duration = overlap.at(-1).time - overlap[0].time;
+      return duration > 1650 && duration < 2100 && overlap.every(frame => Math.abs(frame.copy + frame.wordOpacity - 1) < 0.01);
+    }), 'CSED and hero crossfade together during the final 2 seconds');
     assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || frame.copy < 0.05 || Math.abs(frame.earthBottom - innerHeight) < 1)), 'Earth remains anchored to the viewport bottom throughout the reveal');
     assert.ok(await page.evaluate(() => window.introFrames.every(frame => !frame.active || frame.copy < 0.05 || Math.abs(frame.earthCanvasBottom - innerHeight) < 1)), 'the renderer does not double-scale or clip its canvas during the reveal');
     assert.equal(await page.locator('[data-site-content]').evaluate(element => getComputedStyle(element).transform), 'none', 'landing resolves to its unchanged layout');
     assert.ok(evidence.ink.some(ink => ink.letter === 'D' && ink.color === evidence.red));
     assert.ok(evidence.ink.some(ink => ink.letter === 'C' && ink.color === evidence.neutral));
     assert.equal(evidence.words.length, 8);
+    assert.ok(await page.evaluate(() => window.introDirections.curved > 50 && window.introDirections.vertical > 50), 'words follow curves and vertical letter strokes');
     assert.equal(await page.locator('#hero-title').textContent(), 'CSED');
     assert.equal(await page.locator('.hero-actions').evaluate(element => getComputedStyle(element).visibility), 'visible');
     await page.screenshot({ path: `${output}/${name}-settled.png` });
@@ -100,7 +132,7 @@ try {
     await page.reload();
     await page.locator('.word-intro').waitFor();
     assert.equal(await page.evaluate(() => scrollY), 0, 'normal reload returns to Home before replaying');
-    await page.locator('.word-intro').waitFor({ state: 'detached', timeout: 5000 });
+    await page.locator('.word-intro').waitFor({ state: 'detached', timeout: 8500 });
     assert.ok(await page.evaluate(() => window.introFrames.every(frame => frame.y === 0)), 'normal reload stays at top throughout the complete intro');
     await page.screenshot({ path: `${output}/${name}-reload-settled.png` });
     await page.reload();
@@ -108,7 +140,7 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     assert.equal(await page.locator('.word-intro').count(), 1, 'Escape does not cancel the animation');
-    await page.locator('.word-intro').waitFor({ state: 'detached', timeout: 5000 });
+    await page.locator('.word-intro').waitFor({ state: 'detached', timeout: 8500 });
     await page.reload();
     await page.locator('.word-intro').waitFor();
     await page.mouse.wheel(0, 200);
@@ -135,5 +167,5 @@ try {
   }
   assert.deepEqual(errors, []);
   await writeFile(`${output}/results.json`, JSON.stringify({ results, errors }, null, 2));
-  console.log('PASS: desktop/mobile word zoom, clean handoff without overlapping text or Earth cutoff, no Skip button, Escape continuation, reload/top/hash behavior, native scroll and reduced motion.');
+  console.log('PASS: desktop/mobile 6.2-second word zoom, overlapping hero crossfade with synchronized Earth, no Earth cutoff, reload/top/hash behavior, native scroll and reduced motion.');
 } finally { await browser.close(); }
