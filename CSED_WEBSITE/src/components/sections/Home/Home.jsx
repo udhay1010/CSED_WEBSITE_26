@@ -1,4 +1,3 @@
-import React from "react";
 import Hero from "./Hero/Hero";
 import { useScrollProgress } from "../../../hooks/useScrollProgress";
 
@@ -17,7 +16,7 @@ const Home = () => {
     <section
       id="home"
       data-nav-theme="dark"
-      style={{ background: "transparent", position: "relative", zIndex: 10 }}
+      style={{ background: "transparent", position: "relative" }}
     >
       <Hero />
     </section>

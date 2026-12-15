@@ -18,6 +18,7 @@ try{
   await page.goto('http://localhost:5173/#top');await page.waitForTimeout(1400);
   const check=async label=>{
    await page.waitForTimeout(1400);
+   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-globe-intro'),null,{timeout:11000});
    const data=await page.evaluate(async()=>{
     const resource=performance.getEntriesByType('resource');
     const storeUrl=resource.find(e=>e.name.includes('/src/store/introStore.js')).name;
@@ -32,7 +33,7 @@ try{
    });
    assert.equal(data.y,0,`${name}/${label}: reload starts at top ${JSON.stringify({events:data.events,frames:data.frames.slice(0,8)})}`);assert.equal(data.active,'Home');assert.equal(data.theme,'dark');assert.equal(data.progress,0);assert.equal(data.opacity,1);
    for(const key of ['x','y','radius'])assert.ok(Math.abs(data.pose[key]-data.expected[key])<1e-6);
-   assert.ok(Math.abs(data.yaw+3.34)<0.15,'Asia-facing starting rotation');
+   assert.ok(Math.abs(data.yaw+3.05)<0.15,'Asia-facing starting rotation');
    assert.ok(data.frames.length>0&&data.frames.every(f=>f.y===0&&(!f.theme||f.theme==='dark')),'every observed initial frame stays at top with Home theme');
    assert.equal(data.rootY,0);assert.equal(data.pending,'pending');assert.equal(data.restoration,'manual','reload restoration stays disabled until user intent');
    results.push({name,label,...data});
@@ -46,6 +47,16 @@ try{
   const cdp=await page.context().newCDPSession(page);await cdp.send('Page.reload',{ignoreCache:true});await page.waitForLoadState('load');await check('hard reload');
   await page.waitForTimeout(8000);assert.equal(await page.evaluate(()=>scrollY),0,'remains at top after eight seconds');
   await page.evaluate(()=>scrollTo({top:document.getElementById('events').getBoundingClientRect().top+scrollY,behavior:'instant'}));
+  // About no longer renders this portrait. Inject a load-blocking fixture so
+  // delayed-load coverage remains independent of the current section content.
+  await page.addInitScript(()=>{
+   addEventListener('DOMContentLoaded',()=>{
+    if(sessionStorage.getItem('reloadSlowImage')!=='1')return;
+    const image=document.createElement('img');image.hidden=true;
+    image.src='/hero-portrait-csed.png';document.body.append(image);
+   },{once:true});
+  });
+  await page.evaluate(()=>sessionStorage.setItem('reloadSlowImage','1'));
   await page.route('**/hero-portrait-csed.png',async route=>{await new Promise(resolve=>setTimeout(resolve,1500));await route.continue();});
   const imageLoaded=page.waitForResponse(response=>response.url().endsWith('/hero-portrait-csed.png'));
   await page.reload();await imageLoaded;await check('slow image reload');await page.unrouteAll({behavior:'wait'});
@@ -56,6 +67,7 @@ try{
   await page.waitForLoadState('load');await page.waitForTimeout(500);
   assert.equal(await page.evaluate(()=>scrollY),intentionalY,'late layout verification never resets intentional early scrolling');
   await page.unrouteAll({behavior:'wait'});
+  await page.evaluate(()=>sessionStorage.removeItem('reloadSlowImage'));
   await page.reload();await check('after early input');
   await page.mouse.wheel(0,250);await page.waitForTimeout(300);assert.ok(await page.evaluate(()=>scrollY>100));assert.equal(await page.evaluate(()=>history.scrollRestoration),'auto','trusted wheel releases restoration guard');
   if(width<1024)await page.getByRole('button',{name:'Toggle navigation'}).click();

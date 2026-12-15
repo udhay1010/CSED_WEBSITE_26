@@ -1,0 +1,11 @@
+html[data-globe-intro] { --intro-earth: 0; --intro-copy: 0; --intro-title: 0; --intro-details: 0; --intro-content-y: 18px; }
+html[data-globe-intro] [data-globe-stage] { opacity: var(--intro-earth) !important; }
+html[data-globe-intro] [data-site-content] { pointer-events: none; }
+html[data-globe-intro] .hero-title { opacity: var(--intro-title); transform: translateY(var(--intro-content-y)); }
+html[data-globe-intro] .hero-details, html[data-globe-intro] .intro-nav { opacity: var(--intro-details); }
+html[data-globe-intro] .hero-dust, html[data-globe-intro] .shooting-stars { opacity: var(--intro-title); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-globe-intro] [data-globe-stage], html[data-globe-intro] [data-site-content] { opacity: 1 !important; pointer-events: auto; }
+  html[data-globe-intro] .hero-copy { transform: none; }
+  html[data-globe-intro] .hero-title, html[data-globe-intro] .hero-details, html[data-globe-intro] .intro-nav, html[data-globe-intro] .hero-dust, html[data-globe-intro] .shooting-stars { opacity: 1; transform: none; }
+}

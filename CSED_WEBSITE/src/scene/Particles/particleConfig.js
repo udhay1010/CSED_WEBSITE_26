@@ -1,17 +1,18 @@
 export const PARTICLE_COUNT = 160000;
 export const GLOBE_RADIUS = 1;
 export const AXIAL_TILT = 10;
-export const GLOBE_ROTATION_SPEED = 0.028;
+export const GLOBE_ROTATION_SPEED = 0;
 export const CAMERA_DISTANCE = 40;
 export const CAMERA_FOV = 45;
+export const GLOBE_VIEW_ROTATION = [-0.55, -3.05, 0];
 
 // Frame the actual sphere's tangent, rather than its equatorial plane.
 export function getGlobePose(width, height) {
   const halfHeight = CAMERA_DISTANCE * Math.tan(CAMERA_FOV * Math.PI / 360);
   const mobile = width < 768;
-  const homeRadius = halfHeight * 1.25;
-  const q = (mobile ? 0.28 : 0.36) * halfHeight / CAMERA_DISTANCE;
-  const homeY = -q * CAMERA_DISTANCE - homeRadius * Math.sqrt(1 + q * q);
+  const homeRadius = Math.min(halfHeight * 1.5, halfHeight * width / height * 1.95);
+  const q = (1 - 2 * (mobile ? 0.43 : 0.42)) * halfHeight / CAMERA_DISTANCE;
+  const homeY = q * CAMERA_DISTANCE - homeRadius * Math.sqrt(1 + q * q);
   return {
     radius: homeRadius,
     x: 0,
@@ -19,8 +20,8 @@ export function getGlobePose(width, height) {
   };
 }
 
-export function getGlobeScreenEllipse(width, height) {
-  const { radius, y } = getGlobePose(width, height);
+export function getGlobeScreenEllipse(width, height, pose = getGlobePose(width, height)) {
+  const { radius, y } = pose;
   const distanceSquared = CAMERA_DISTANCE * CAMERA_DISTANCE;
   const denominator = distanceSquared - radius * radius;
   const scale = height / (2 * CAMERA_DISTANCE * Math.tan(CAMERA_FOV * Math.PI / 360));

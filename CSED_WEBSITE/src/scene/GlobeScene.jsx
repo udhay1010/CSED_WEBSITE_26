@@ -4,6 +4,7 @@ import GlobeMesh from './Particles/GlobeMesh';
 import { CAMERA_DISTANCE, CAMERA_FOV } from './Particles/particleConfig';
 import { useIntroStore } from '../store/introStore';
 import { isLand as approximateLand } from '../utils/earthTexture';
+import { createNightLightSampler } from '../utils/nightLights';
 
 class SceneBoundary extends Component {
   state = { failed: false };
@@ -27,6 +28,25 @@ export default function GlobeScene() {
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
   const visible = useIntroStore(s => s.globeOpacity > 0);
   const [landMask, setLandMask] = useState(null);
+  const [nightLights, setNightLights] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    const image = new Image();
+    const fallback = () => { if (!cancelled) setNightLights(() => () => 0); };
+    image.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(image, 0, 0);
+        const sampler = createNightLightSampler(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+        if (!cancelled) setNightLights(() => sampler);
+      } catch { fallback(); }
+    };
+    image.onerror = fallback;
+    image.src = '/earth-night-lights.png';
+    return () => { cancelled = true; image.onload = null; image.onerror = null; };
+  }, []);
   const [pageVisible, setPageVisible] = useState(!document.hidden);
   useEffect(() => {
     const update = () => setPageVisible(!document.hidden);
@@ -79,7 +99,7 @@ export default function GlobeScene() {
         fallback={null}
         style={{ width: '100%', height: '100%' }}
       >
-        {landMask && <GlobeMesh isLand={landMask} compact={compact} reducedMotion={reducedMotion} />}
+        {landMask && nightLights && <GlobeMesh isLand={landMask} nightLights={nightLights} compact={compact} reducedMotion={reducedMotion} />}
       </Canvas>
     </SceneBoundary>
   );

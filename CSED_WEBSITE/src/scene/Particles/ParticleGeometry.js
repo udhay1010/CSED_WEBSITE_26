@@ -7,8 +7,8 @@ function sample(seed) {
 }
 
 // Restore the orderly equal-area surface; retain independent, subpixel radial variation.
-export function createParticleGeometry(isLand, count = PARTICLE_COUNT) {
-  const positions = [], colors = [], sizes = [], oceans = [], scatter = [];
+export function createParticleGeometry(isLand, count = PARTICLE_COUNT, nightLights = () => 0) {
+  const positions = [], colors = [], sizes = [], oceans = [], scatter = [], map = [], coasts = [], lights = [];
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i++) {
     const random = sample(i);
@@ -29,6 +29,9 @@ export function createParticleGeometry(isLand, count = PARTICLE_COUNT) {
     else colors.push(red ? brightness : brightness * 0.96, red ? 0.025 : brightness * 0.97, red ? 0.055 : brightness);
     sizes.push(1.45 + random * 0.95);
     oceans.push(land ? 0 : 1);
+    lights.push(land ? nightLights(lat, lon) : 0);
+    coasts.push(land && (!isLand(Math.min(89.99, lat + 0.45), lon) || !isLand(Math.max(-89.99, lat - 0.45), lon) || !isLand(lat, (lon + 180.45) % 360 - 180) || !isLand(lat, (lon + 539.55) % 360 - 180)) ? 1 : 0);
+    map.push(lon / 180, lat / 90);
     scatter.push(sample(i + 200001) * 2 - 1, sample(i + 400001) * 1.8 - 1, sample(i + 600001));
   }
   const geometry = new THREE.BufferGeometry();
@@ -37,6 +40,9 @@ export function createParticleGeometry(isLand, count = PARTICLE_COUNT) {
   geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
   geometry.setAttribute('aOcean', new THREE.Float32BufferAttribute(oceans, 1));
   geometry.setAttribute('aScatter', new THREE.Float32BufferAttribute(scatter, 3));
+  geometry.setAttribute('aMap', new THREE.Float32BufferAttribute(map, 2));
+  geometry.setAttribute('aCoast', new THREE.Float32BufferAttribute(coasts, 1));
+  geometry.setAttribute('aNight', new THREE.Float32BufferAttribute(lights, 1));
   geometry.computeBoundingSphere();
   return geometry;
 }

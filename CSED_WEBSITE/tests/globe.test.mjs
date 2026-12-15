@@ -10,10 +10,10 @@ test('camera framing preserves the Home horizon without shrinking or moving for 
     const d = framing.CAMERA_DISTANCE;
     const halfHeight = d * Math.tan(framing.CAMERA_FOV * Math.PI / 360);
     const home = framing.getGlobePose(width, height, 0);
-    const q = (width < 768 ? 0.28 : 0.36) * halfHeight / d;
-    // The target's globe crop starts just above a horizon at 68% desktop / 64% mobile.
-    assert.ok(Math.abs((home.y + q * d) / Math.sqrt(1 + q * q) + home.radius) < 1e-7);
-    assert.ok(Math.abs(home.radius - halfHeight * 1.25) < 1e-7, 'initial curvature follows the target crop');
+    const q = (1 - 2 * (width < 768 ? 0.43 : 0.42)) * halfHeight / d;
+    // The reference hemisphere rises beneath the CSED title.
+    assert.ok(Math.abs((home.y - q * d) / Math.sqrt(1 + q * q) + home.radius) < 1e-7);
+    assert.ok(Math.abs(home.radius - Math.min(halfHeight * 1.5, halfHeight * width / height * 1.95)) < 1e-7, 'curvature follows the responsive reference crop');
     for (let i = 1; i <= 100; i++) {
       const pose = framing.getGlobePose(width, height, i / 100);
       assert.deepEqual(pose, home);
@@ -28,7 +28,7 @@ test('landing star clipping follows the perspective Earth silhouette at desktop 
     const globe = framing.getGlobePose(width, height);
     const distance = framing.CAMERA_DISTANCE;
     const scale = 2 * distance * Math.tan(framing.CAMERA_FOV * Math.PI / 360) / height;
-    assert.ok(Math.abs(ellipse.y - ellipse.radiusY - height * (width < 768 ? 0.64 : 0.68)) < 1e-7);
+    assert.ok(Math.abs(ellipse.y - ellipse.radiusY - height * (width < 768 ? 0.43 : 0.42)) < 1e-7);
     for (let index = 0; index < 16; index++) {
       const angle = index * Math.PI / 8;
       const x = ellipse.radiusX * Math.cos(angle) * scale;
@@ -102,8 +102,8 @@ test('particles are unique, stable, spherical and retain sparse oceans', () => {
   geometry.dispose(); again.dispose();
 });
 
-test('rotation preserves the current speed', () => {
-  assert.equal(framing.GLOBE_ROTATION_SPEED, 0.028);
+test('the globe has no automatic revolution', () => {
+  assert.equal(framing.GLOBE_ROTATION_SPEED, 0);
 });
 
 test('every ordinary land particle is white without removing or moving surface samples', () => {

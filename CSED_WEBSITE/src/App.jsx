@@ -8,7 +8,7 @@ import Events   from "./components/sections/Events/Events";
 import Blogs    from "./components/sections/Blogs/Blogs";
 import Board    from "./components/sections/Board/Board";
 import GlobeScene from "./scene/GlobeScene";
-import WordIntro from "./components/sections/Home/Intro/WordIntro";
+import GlobeIntro from "./components/sections/Home/Intro/GlobeIntro";
 import { useIntroStore } from "./store/introStore";
 import "./App.css";
 
@@ -72,7 +72,7 @@ function App() {
 
   return (
     <>
-      <WordIntro />
+      <GlobeIntro />
       {/* ── Persistent Three.js globe canvas — fixed, z-5 ── */}
       <div aria-hidden="true" data-globe-stage style={{
         position: "fixed",

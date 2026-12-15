@@ -16,7 +16,7 @@
       const homeEntry = !location.hash || ['#home', '#top'].includes(location.hash);
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches && document.visibilityState !== 'hidden'
         && navigation?.type !== 'back_forward' && (navigation?.type === 'reload' || homeEntry)) {
-        document.documentElement.dataset.wordIntro = 'pending';
+        document.documentElement.dataset.globeIntro = 'pending';
       }
     </script>
     <title>csed-website</title>

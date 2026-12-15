@@ -22,7 +22,7 @@ try {
     page.on('response', response => { if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1:5173')) errors.push(`${response.status()} ${response.url()}`); });
     await page.goto('http://127.0.0.1:5173');
     await page.waitForTimeout(2000);
-    if (await page.locator('.word-intro').count()) {
+    if (await page.evaluate(() => document.documentElement.hasAttribute('data-globe-intro'))) {
       await page.keyboard.press('Tab');
       await page.evaluate(() => new Promise(requestAnimationFrame));
     }
@@ -35,13 +35,15 @@ try {
       for (let offset = 3; offset < pixels.length; offset += 4) {
         const pixel = (offset - 3) / 4;
         const x = (pixel % canvas.width) / ratio, y = Math.floor(pixel / canvas.width) / ratio;
-        if (y < innerHeight * 0.25) topAlpha = Math.max(topAlpha, pixels[offset]);
-        if (y > innerHeight * 0.5) lowerAlpha = Math.max(lowerAlpha, pixels[offset]);
+        // The reference hemisphere now covers the lower half of Home; compare
+        // the visible upper and lower sky rather than pixels behind Earth.
+        if (y < innerHeight * 0.15) topAlpha = Math.max(topAlpha, pixels[offset]);
+        if (y > innerHeight * 0.25 && y < innerHeight * 0.5) lowerAlpha = Math.max(lowerAlpha, pixels[offset]);
         if (((x - earth.x) / earth.radiusX) ** 2 + ((y - earth.y) / earth.radiusY) ** 2 < 0.99 && pixels[offset] > 0) earthPixels++;
       }
       return { topAlpha, lowerAlpha, earthPixels };
     });
-    assert.ok(landingStars.lowerAlpha > landingStars.topAlpha && landingStars.lowerAlpha > 60, `${name}: landing stars brighten toward the bottom`);
+    assert.ok(landingStars.lowerAlpha > landingStars.topAlpha && landingStars.lowerAlpha > 25, `${name}: landing stars brighten toward the lower visible sky`);
     assert.equal(landingStars.earthPixels, 0, `${name}: no landing stars or dust inside Earth`);
     assert.deepEqual(await page.evaluate(() => ({
       home: getComputedStyle(document.querySelector('#home')).backgroundColor,
@@ -146,7 +148,7 @@ try {
       assert.equal(data.width, data.scrollWidth, 'no horizontal overflow');
       assert.equal(data.scrollbar, 'none');
       assert.equal(data.nestedScrollers, 0, 'single native document scroll container');
-      if (lastAngle !== undefined) assert.ok(data.rotations[0] > lastAngle, 'planet rotates at every scroll state');
+      if (lastAngle !== undefined) assert.equal(data.rotations[0], lastAngle, 'planet stays fixed at every scroll state');
       lastAngle = data.rotations[0];
       await page.screenshot({ path: `${output}/${name}-${state}.png` });
       results.push({ name, state, ...data });

@@ -1,10 +1,13 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BackSide } from 'three';
-import { AXIAL_TILT, GLOBE_ROTATION_SPEED, getGlobePose } from './particleConfig';
+import { CAMERA_DISTANCE, GLOBE_VIEW_ROTATION, getGlobePose } from './particleConfig';
 import { useIntroStore } from '../../store/introStore';
 import ParticleSystem from './ParticleSystem';
 import GlobeConnections from './GlobeConnections';
+import { getIntroCameraPose } from './globeIntro';
+import VelloreBeacon from './VelloreBeacon';
+import SignalRipple from './SignalRipple';
 
 const atmosphereVertex = `
   varying vec3 vViewPosition;
@@ -24,38 +27,57 @@ const atmosphereFragment = `
   varying float vRadius;
   void main() {
     float impact = length(cross(normalize(vViewPosition), vCenter));
+    // The atmosphere is a rim, including when the depth-only core dissolves.
+    if (impact < vRadius) discard;
     float altitude = max(0.0, impact / vRadius - 1.0);
-    float edge = exp(-pow(altitude / 0.003, 1.4)) * 0.0672;
-    float haze = exp(-pow(altitude / 0.016, 1.2)) * 0.168;
-    gl_FragColor = vec4(1.0, 0.055, 0.1, (edge + haze) * uOpacity);
+    float edge = exp(-pow(altitude / 0.003, 1.4)) * 0.16;
+    float haze = exp(-pow(altitude / 0.016, 1.2)) * 0.26;
+    gl_FragColor = vec4(1.0, 0.015, 0.045, (edge + haze) * uOpacity);
   }`;
 
-export default function GlobeMesh({ isLand, compact, reducedMotion }) {
-  const outer = useRef(), spin = useRef(), core = useRef(), atmosphere = useRef();
-  useFrame(({ size }, delta) => {
-    const p = useIntroStore.getState().scrollProgress;
-    const pose = getGlobePose(size.width, size.height, p);
+export default function GlobeMesh({ isLand, nightLights, compact, reducedMotion }) {
+  const outer = useRef(), spin = useRef(), axis = useRef(), core = useRef(), atmosphere = useRef(), connections = useRef();
+  useFrame(({ size, camera }) => {
+    const state = useIntroStore.getState();
+    const p = state.scrollProgress;
+    const motion = state.introMotion;
+    const pose = getGlobePose(size.width, size.height);
+    if (motion) {
+      const view = getIntroCameraPose(size.width, size.height, motion.camera);
+      camera.position.fromArray(view.position);
+      camera.lookAt(...view.target);
+    } else {
+      camera.position.set(0, 0, CAMERA_DISTANCE);
+      camera.rotation.set(0, 0, 0);
+    }
+    camera.updateMatrixWorld();
     outer.current.position.set(pose.x, pose.y, 0);
     outer.current.scale.setScalar(pose.radius);
+    // Lift Vellore into the visible hemisphere for the reference close-up.
+    spin.current.rotation.set(...GLOBE_VIEW_ROTATION);
+    axis.current.rotation.z = 0;
+    core.current.material.colorWrite = true;
     core.current.visible = p === 0;
-    atmosphere.current.uniforms.uOpacity.value = Math.max(0, 1 - p * 4);
-    if (!reducedMotion) spin.current.rotation.y += Math.min(delta, 0.05) * GLOBE_ROTATION_SPEED;
+    connections.current.visible = false;
+    atmosphere.current.uniforms.uOpacity.value = Math.max(0, 1 - p * 4) * (motion ? Math.min(1, motion.ripple * 2) : 1);
   }, -1);
   return (
     <group ref={outer}>
       <mesh ref={core}>
         <sphereGeometry args={[0.998, 192, 128]} />
         {/* Depth-only core hides far-side links without painting over the page. */}
-        <meshBasicMaterial colorWrite={false} />
+        <meshBasicMaterial color="#050505" colorWrite={false} />
       </mesh>
-      <group rotation={[0, 0, -AXIAL_TILT * Math.PI / 180]}>
+      <group ref={axis}>
         {/* Centre 90°E after accounting for the existing axial tilt and hero camera angle. */}
-        <group ref={spin} rotation={[0.22, -3.34, 0]}>
-          <ParticleSystem isLand={isLand} compact={compact} />
-          <GlobeConnections isLand={isLand} reducedMotion={reducedMotion} />
+        <group ref={spin} rotation={GLOBE_VIEW_ROTATION}>
+          <ParticleSystem isLand={isLand} nightLights={nightLights} compact={compact} />
+          <VelloreBeacon />
+          <SignalRipple compact={compact} />
+          <group ref={connections}><GlobeConnections isLand={isLand} reducedMotion={reducedMotion} /></group>
         </group>
       </group>
-      <mesh>
+      <mesh name="globe-atmosphere">
         <sphereGeometry args={[1.025, 192, 128]} />
         <shaderMaterial ref={atmosphere} uniforms={{ uOpacity: { value: 1 } }} vertexShader={atmosphereVertex} fragmentShader={atmosphereFragment} transparent depthWrite={false} side={BackSide} />
       </mesh>
