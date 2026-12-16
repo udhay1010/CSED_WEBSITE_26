@@ -164,7 +164,7 @@ try {
     assert.ok(Math.abs(await page.locator('#events').evaluate(el => el.getBoundingClientRect().top) - 80) < 2);
     assert.equal(await page.locator('[data-globe-stage]').evaluate(el => Number(el.style.opacity)), 0, 'globe releases after About');
     if (name === 'desktop') {
-      for (const [label, id] of [['Blog', 'blogs'], ['Board', 'board'], ['Contact', 'site-footer'], ['Home', 'home']]) {
+      for (const [label, id] of [['Board', 'board'], ['Contact', 'site-footer'], ['Home', 'home']]) {
         await page.locator('nav').getByRole('button', { name: label, exact: true }).click();
         await page.waitForTimeout(1500);
         const top = await page.locator(`#${id}`).evaluate(el => el.getBoundingClientRect().top);

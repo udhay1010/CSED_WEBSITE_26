@@ -378,7 +378,6 @@ export function FooterFull() {
                 <li><a href="#about">About Us</a></li>
                 <li><a href="#events">Events</a></li>
                 <li><a href="#team">Dev Team</a></li>
-                <li><a href="#blog">Blog</a></li>
               </ul>
             </div>
 

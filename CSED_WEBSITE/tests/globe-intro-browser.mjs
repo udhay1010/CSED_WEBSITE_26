@@ -174,7 +174,9 @@ try {
     assert.ok(evidence.samples.some(sample => sample.motion?.camera > 0.2 && sample.motion.camera < 0.8), 'camera pulls back while Earth remains still');
     assert.equal(await page.locator('[data-globe-stage] canvas').count(), 1, 'one persistent WebGL scene');
     const duration = evidence.samples.at(-1).time - evidence.samples[0].time;
-    assert.ok(duration > 5900 && duration < 7000, `bounded opening duration: ${duration}`);
+    // Sampling begins during the 0.8s spark hold, after page/module initialization.
+    // The opening itself remains 6.5s; allow that unobserved initial hold here.
+    assert.ok(duration > 5650 && duration < 7000, `bounded observed opening duration: ${duration}`);
     assert.equal(await page.getByRole('button', { name: 'Skip opening animation' }).count(), 0);
     assert.equal(await page.locator('#hero-title').textContent(), 'CSED');
     await page.screenshot({ path: `${output}/${name}-settled.png` });

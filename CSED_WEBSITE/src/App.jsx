@@ -5,10 +5,10 @@ import Footer   from "./components/layout/Footer/Footer";
 import Home     from "./components/sections/Home/Home";
 import About    from "./components/sections/About/About";
 import Events   from "./components/sections/Events/Events";
-import Blogs    from "./components/sections/Blogs/Blogs";
 import Board    from "./components/sections/Board/Board";
 import GlobeScene from "./scene/GlobeScene";
 import GlobeIntro from "./components/sections/Home/Intro/GlobeIntro";
+import SiteBackground from "./components/effects/SiteBackground";
 import { useIntroStore } from "./store/introStore";
 import "./App.css";
 
@@ -16,8 +16,7 @@ import "./App.css";
  * App — one persistent WebGL scene + one continuous scroll experience.
  *
  * Z-index stack:
- *   0   body background  (#050505 via index.css) — Home dark backdrop
- *   0   About section white background
+ *   0   Continuous parallax sky: black, red aurora, charcoal
  *   5   GlobeScene canvas (fixed, transparent)    — drawn ABOVE backgrounds
  *   20  Section text/content (relative z-20)      — drawn ABOVE canvas
  *
@@ -72,6 +71,7 @@ function App() {
 
   return (
     <>
+      <SiteBackground />
       <GlobeIntro />
       {/* ── Persistent Three.js globe canvas — fixed, z-5 ── */}
       <div aria-hidden="true" data-globe-stage style={{
@@ -94,7 +94,6 @@ function App() {
           <Home />
           <About />
           <Events />
-          <Blogs />
           <Board />
         </main>
         <Footer />

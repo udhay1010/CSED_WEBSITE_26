@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavbarForeground } from '../../../hooks/useNavbarForeground';
 import './Navbar.css';
 
-const destinations = { Home: 'home', About: 'about', Events: 'events', Blog: 'blogs', Board: 'board', Contact: 'site-footer' };
+const destinations = { Home: 'home', About: 'about', Events: 'events', Board: 'board', Contact: 'site-footer' };
 
 function Navbar() {
-  const links = ["Home", "About", "Events", "Blog", "Board", "Contact"];
+  const links = ["Home", "About", "Events", "Board", "Contact"];
   const [active, setActive] = useState("Home");
   const [menuOpen, setMenuOpen] = useState(false);
   const row = useRef(null);

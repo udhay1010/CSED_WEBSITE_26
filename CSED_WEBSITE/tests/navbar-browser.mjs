@@ -105,7 +105,7 @@ try {
     await boundary('events', 81);
     await page.clock.runFor(600); assert.equal((await state()).theme, 'dark'); assert.equal((await state()).transition, 'idle');
     await page.clock.runFor(600); assert.equal((await state()).transition, 'idle', 'no queued follow-up animation');
-    await boundary('blogs', 81); assert.equal((await state()).transition, 'idle', 'same-theme section does not animate');
+    await boundary('board', 81); assert.equal((await state()).transition, 'idle', 'same-theme section does not animate');
     await boundary('about', 81); await page.clock.runFor(650);
     await boundary('events', 81); await page.clock.runFor(260); await isolated('next-dark');
     await page.screenshot({ path: `${output}/${name}-next-dark-middle.png` });
@@ -116,7 +116,7 @@ try {
     await page.screenshot({ path: `${output}/${name}-events-up-middle.png` });
     await page.clock.runFor(400); assert.equal((await state()).theme, 'light');
     await boundary('events', 81); await page.clock.runFor(650); assert.equal((await state()).theme, 'dark');
-    await boundary('blogs', 81); await boundary('blogs', 83);
+    await boundary('board', 81); await boundary('board', 83);
     assert.equal((await state()).transition, 'idle', 'same-theme upward crossing does not animate');
     if (width < 1024) {
       await page.getByRole('button', { name: 'Toggle navigation' }).click();
