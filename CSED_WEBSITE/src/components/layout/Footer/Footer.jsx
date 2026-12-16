@@ -50,6 +50,7 @@ export function HeroShowcase({
 
   // Shared letter positions used by both the mask and the interactive text.
   const [layout, setLayout] = useState(null);
+  const [wordBounds, setWordBounds] = useState(null);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -96,6 +97,13 @@ export function HeroShowcase({
     }
 
     setLayout(computedLayout);
+    const wordBox = hiddenRun.getBBox();
+
+    setWordBounds({
+      x: wordBox.x,
+      width: wordBox.width,
+      y: wordBox.y,
+    });
 
     // Prepare the mask transformation so the letter cutout can shrink into
     // place as the page scrolls.
@@ -314,6 +322,23 @@ export function HeroShowcase({
                 {g.char}
               </text>
             ))}
+
+          {wordBounds && (
+          <text
+            x={wordBounds.x + wordBounds.width / 2}
+            y={wordBounds.y + 65}
+            textAnchor="middle"
+            fontSize={20}
+            fontWeight={900}
+            fill="#E11D2E"
+            textLength={wordBounds.width * 0.2}
+            lengthAdjust="spacingAndGlyphs"
+            className="svg-text"
+          >
+            THAT'S WHAT
+          </text>
+        )}
+
         </g>
       </svg>
     </section>
