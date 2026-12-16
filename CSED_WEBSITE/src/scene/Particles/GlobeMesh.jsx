@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BackSide } from 'three';
-import { CAMERA_DISTANCE, GLOBE_VIEW_ROTATION, getGlobePose } from './particleConfig';
+import { CAMERA_DISTANCE, GLOBE_VIEW_ROTATION, getGlobePose, getAboutScatter } from './particleConfig';
 import { useIntroStore } from '../../store/introStore';
 import ParticleSystem from './ParticleSystem';
 import GlobeConnections from './GlobeConnections';
@@ -41,7 +41,8 @@ export default function GlobeMesh({ isLand, nightLights, compact, reducedMotion 
     const state = useIntroStore.getState();
     const p = state.scrollProgress;
     const motion = state.introMotion;
-    const pose = getGlobePose(size.width, size.height);
+    const scatter = getAboutScatter(p);
+    const pose = getGlobePose(size.width, size.height, p);
     if (motion) {
       const view = getIntroCameraPose(size.width, size.height, motion.camera);
       camera.position.fromArray(view.position);
@@ -57,9 +58,9 @@ export default function GlobeMesh({ isLand, nightLights, compact, reducedMotion 
     spin.current.rotation.set(...GLOBE_VIEW_ROTATION);
     axis.current.rotation.z = 0;
     core.current.material.colorWrite = true;
-    core.current.visible = p === 0;
+    core.current.visible = scatter === 0;
     connections.current.visible = false;
-    atmosphere.current.uniforms.uOpacity.value = Math.max(0, 1 - p * 4) * (motion ? Math.min(1, motion.ripple * 2) : 1);
+    atmosphere.current.uniforms.uOpacity.value = Math.max(0, 1 - scatter * 4) * (motion ? Math.min(1, motion.ripple * 2) : 1);
   }, -1);
   return (
     <group ref={outer}>

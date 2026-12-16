@@ -311,44 +311,64 @@
   will-change: transform, opacity, filter;
 }
 
-/* Keep both animated states in the same central content area. */
+/* The globe now scatters across the section, so no empty side column is needed. */
+#about.about-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100svh - 80px);
+  padding: clamp(48px, 7svh, 80px) 32px 72px;
+}
+
+#about .about-title {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: clamp(40px, 6svh, 64px);
+}
+
 #about > div.about-content {
-  position: absolute;
-  left: 28%;
-  right: 0;
-  width: auto;
+  width: min(100%, 760px);
   min-width: 0;
 }
 
-#about > .about-content > div {
-  justify-content: flex-start;
-  padding-top: clamp(168px, 21vh, 228px);
-  padding-inline: 32px;
+#about .about-content-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
 }
 
-#about .about-content > div > div:first-child {
-  flex-wrap: nowrap;
-  margin-bottom: 24px;
+#about .about-tagline-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 32px;
 }
 
-#about .anim-tagline { min-width: 0; }
+#about .anim-tagline {
+  min-width: 0;
+  text-align: center;
+  text-wrap: balance;
+}
 
-#about .about-content .gsearch-neon-wrapper,
+#about .about-tagline-row > span:last-child { flex-shrink: 0; }
+
+#about .about-content .gsearch-neon-wrapper {
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+}
+
 #about .about-content .welcome-inline-block {
+  width: 100%;
   max-width: 100%;
   margin-top: 0;
 }
 
-@media (min-width: 768px) and (max-width: 1199px) {
-  #about > div.about-content { left: 23%; right: 0; }
-  #about > .about-content > div { padding-inline: 24px; }
-}
-
 @media (max-width: 767px) {
-  #about > div.about-content { left: 0; right: 0; width: 100%; padding-left: 0; }
-  #about > .about-content > div {
-    padding-top: clamp(88px, 14vh, 128px);
-    padding-inline: 24px;
-  }
-  #about .about-content > div > div:first-child { margin-bottom: 16px; }
+  #about.about-section { padding: 40px 24px 56px; }
+  #about .about-title { margin-bottom: 40px; }
+  #about .about-tagline-row { gap: 10px; margin-bottom: 28px; }
 }

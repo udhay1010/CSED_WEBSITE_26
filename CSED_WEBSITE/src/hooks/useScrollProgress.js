@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useIntroStore } from '../store/introStore';
 import { getEventsGlobeOpacity } from '../utils/globeFade';
+import { getAboutScatter } from '../scene/Particles/particleConfig';
 
 export function useScrollProgress() {
   useEffect(() => {
@@ -8,7 +9,6 @@ export function useScrollProgress() {
     const events = document.getElementById('events');
     const stage = document.querySelector('[data-globe-stage]');
     const navbar = document.querySelector('nav');
-    const title = document.getElementById('hero-title');
     const details = document.querySelector('.hero-details');
     if (!about) return;
     // The whole canvas fades together; a moving crop would hide the globe prematurely.
@@ -21,10 +21,9 @@ export function useScrollProgress() {
       const introActive = document.documentElement.hasAttribute('data-globe-intro');
       const progress = introActive ? 0 : Math.max(0, Math.min(1, (vh - top) / (vh - 80)));
       const navbarBottom = navbar?.getBoundingClientRect().bottom ?? 0;
-      // Finish the supporting-copy fade as the title clears the visible navbar.
-      const fadeDistance = Math.max(1, navbar?.getBoundingClientRect().height ?? 80);
-      const remaining = title ? Math.max(0, Math.min(1, (title.getBoundingClientRect().bottom - navbarBottom) / fadeDistance)) : 1;
-      const heroOpacity = introActive ? 1 : remaining * remaining * (3 - 2 * remaining);
+      // Keep the copy through the full-globe reveal, then fade with its star release.
+      const scatter = getAboutScatter(progress);
+      const heroOpacity = 1 - scatter * scatter * (3 - 2 * scatter);
       if (details) {
         details.style.setProperty('--hero-scroll-opacity', String(heroOpacity));
         details.inert = heroOpacity === 0;
@@ -41,7 +40,6 @@ export function useScrollProgress() {
     const observer = new ResizeObserver(schedule);
     observer.observe(document.body);
     if (navbar) observer.observe(navbar);
-    if (title) observer.observe(title);
     compute();
     return () => {
       cancelAnimationFrame(frame);

@@ -4,7 +4,7 @@ import * as framing from '../src/scene/Particles/particleConfig.js';
 import { createParticleGeometry } from '../src/scene/Particles/ParticleGeometry.js';
 import { maskGlobeFromCanvas } from '../src/utils/globeStarMask.js';
 
-test('camera framing preserves the Home horizon without shrinking or moving for About', () => {
+test('Home horizon reveals a complete centered Earth before the second-half scatter', () => {
   assert.equal(typeof framing.getGlobePose, 'function', 'one shared camera-aware globe pose is required');
   for (const [width, height] of [[1536, 1024], [1024, 768], [768, 1024], [390, 844]]) {
     const d = framing.CAMERA_DISTANCE;
@@ -14,10 +14,26 @@ test('camera framing preserves the Home horizon without shrinking or moving for 
     // The reference hemisphere rises beneath the CSED title.
     assert.ok(Math.abs((home.y - q * d) / Math.sqrt(1 + q * q) + home.radius) < 1e-7);
     assert.ok(Math.abs(home.radius - Math.min(halfHeight * 1.5, halfHeight * width / height * 1.95)) < 1e-7, 'curvature follows the responsive reference crop');
-    for (let i = 1; i <= 100; i++) {
+    let previous = home;
+    for (let i = 1; i <= 45; i++) {
       const pose = framing.getGlobePose(width, height, i / 100);
-      assert.deepEqual(pose, home);
+      assert.equal(pose.x, 0, 'Earth stays horizontally centered');
+      assert.ok(pose.y >= previous.y && pose.radius <= previous.radius);
+      assert.equal(framing.getAboutScatter(i / 100), 0, 'surface remains intact throughout reveal');
+      previous = pose;
     }
+    const full = framing.getGlobePose(width, height, 0.45);
+    const ellipse = framing.getGlobeScreenEllipse(width, height, full);
+    assert.equal(full.y, 0);
+    assert.ok(ellipse.y - ellipse.radiusY >= height * 0.14);
+    assert.ok(ellipse.y + ellipse.radiusY <= height * 0.86);
+    assert.ok(ellipse.x - ellipse.radiusX > 0 && ellipse.x + ellipse.radiusX < width);
+    for (const progress of [0.45, 0.5, 0.7, 1]) {
+      assert.deepEqual(framing.getGlobePose(width, height, progress), full);
+    }
+    assert.equal(framing.getAboutScatter(0.5), 0);
+    assert.equal(framing.getAboutScatter(0.75), 0.5);
+    assert.equal(framing.getAboutScatter(1), 1);
     assert.deepEqual(framing.getGlobePose(width, height, 0), home, 'reverse scroll is deterministic');
   }
 });
@@ -40,7 +56,7 @@ test('landing star clipping follows the perspective Earth silhouette at desktop 
   }
 });
 
-test('star exclusion follows the fixed Earth during scroll and releases as it dissolves', () => {
+test('star exclusion follows the revealing Earth and releases only during second-half dissolution', () => {
   for (const [width, height] of [[1536, 1024], [390, 844]]) {
     const ellipse = framing.getGlobeScreenEllipse(width, height);
     const ctx = { save() {}, restore() {}, beginPath() {}, fill() {}, ellipse(...args) { this.edge = args; } };
@@ -48,10 +64,11 @@ test('star exclusion follows the fixed Earth during scroll and releases as it di
     assert.equal(ctx.edge[1], ellipse.y + 220, 'mask stays aligned in viewport coordinates');
     assert.equal(ctx.globalAlpha, 1);
     assert.equal(ctx.globalCompositeOperation, 'destination-out');
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.225);
-    assert.equal(ctx.globalAlpha, 0.5, 'stars return progressively, not as a hard cutout');
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.53);
+    assert.ok(Math.abs(ctx.globalAlpha - 0.5) < 1e-12, 'stars return progressively, not as a hard cutout');
+    assert.equal(ctx.edge[1], height / 2 + 220, 'mask follows the fully revealed globe');
     ctx.edge = null;
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.45);
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.56);
     assert.equal(ctx.edge, null, 'no stale exclusion after dissolution');
     maskGlobeFromCanvas(ctx, width, height, 0, 0);
     assert.equal(ctx.edge[1], ellipse.y, 'reverse scroll restores the original mask');

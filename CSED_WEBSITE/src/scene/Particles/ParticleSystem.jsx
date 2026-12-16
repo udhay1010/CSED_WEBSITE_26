@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { createParticleGeometry } from './ParticleGeometry';
 import { createParticleMaterial } from './ParticleMaterial';
-import { PARTICLE_COUNT } from './particleConfig';
+import { PARTICLE_COUNT, getAboutScatter } from './particleConfig';
 import { useIntroStore } from '../../store/introStore';
 import { getSignalRadius, INTRO_SPARK_ORIGIN } from './globeIntro';
 
@@ -31,7 +31,7 @@ export default function ParticleSystem({ isLand, nightLights, compact }) {
   useEffect(() => { useIntroStore.setState({ globeReady: true }); }, []);
   useEffect(() => () => { geometry.dispose(); material.dispose(); haloMaterial.dispose(); }, [geometry, material, haloMaterial]);
   useFrame(({ gl, viewport, size, camera }) => {
-    const progress = useIntroStore.getState().scrollProgress;
+    const progress = getAboutScatter(useIntroStore.getState().scrollProgress);
     const motion = useIntroStore.getState().introMotion;
     const copyOpacity = (motion?.copy ?? 1) * useIntroStore.getState().heroOpacity;
     const rects = material.uniforms.uCopyRects.value;

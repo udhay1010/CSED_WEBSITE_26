@@ -26,7 +26,7 @@ export default function About() {
   const [hasEntered, setHasEntered] = useState(false);
 
   const scrollProgress = useIntroStore((s) => s.scrollProgress);
-  const ABOUT_REVEAL_THRESHOLD = 0.82;
+  const ABOUT_REVEAL_THRESHOLD = 0.65;
   const showAbout = scrollProgress >= ABOUT_REVEAL_THRESHOLD;
 
   const revealStyle = {
@@ -45,7 +45,7 @@ export default function About() {
           observer.disconnect();
         }
       },
-      { threshold: 0.95 }
+      { threshold: 0.6 }
     );
     if (containerRef.current) observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -295,33 +295,24 @@ export default function About() {
       id="about"
       data-nav-theme="dark"
       ref={containerRef}
-      className="relative w-full text-white flex overflow-hidden mt-[80px]"
-      style={{
-        height: "calc(100vh - 80px)",
-        /* No z-index here so it doesn't create a stacking context.
-           No background: the site background shows through. */
-      }}
+      className="about-section relative w-full text-white overflow-hidden"
     >
       <ShootingStars />
       <div style={revealStyle} className="absolute inset-0 pointer-events-none z-30">
         <canvas ref={rayCanvasRef} className="absolute top-0 left-0" style={{ opacity: 1 }} />
       </div>
 
-      {/* Title centered on full page width */}
-      <div className="absolute top-[6vh] left-0 w-full flex justify-center z-50 pointer-events-none">
+      {/* One shared axis for the animated title and content. */}
+      <div className="about-title relative z-50 pointer-events-none">
         <div style={revealStyle}>
           <KineticTitle startAnimation={hasEntered} />
         </div>
       </div>
 
-      {/* Left spacer column — purely to push content rightwards, transparent so globe shows through */}
-      <div className="w-[35%] h-full hidden md:block pointer-events-none flex-shrink-0 relative" style={{ zIndex: 20 }} />
+      <div className="about-content relative" style={{ zIndex: 20 }}>
+        <div style={revealStyle} className="about-content-inner">
 
-      {/* Right content column — text readable above canvas */}
-      <div className="about-content w-full md:w-[65%] h-full relative" style={{ zIndex: 20 }}>
-        <div style={revealStyle} className="w-full h-full flex flex-col justify-center px-6 sm:px-10">
-
-        <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white mb-6 md:mb-8">
+        <div className="about-tagline-row flex items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white">
           <span ref={taglineRef} className="anim-tagline">Our Social Entrepreneurship Journey</span>
           <span ref={starRef} className="text-[#E50914] text-2xl md:text-4xl inline-block origin-center filter drop-shadow-[0_0_8px_rgba(229,9,20,0.5)]">✦</span>
         </div>

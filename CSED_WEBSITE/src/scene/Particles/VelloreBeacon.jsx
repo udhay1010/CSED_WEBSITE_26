@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useIntroStore } from '../../store/introStore';
 import { INTRO_SPARK_ORIGIN } from './globeIntro';
+import { getAboutScatter } from './particleConfig';
 
 const position = new Float32Array(INTRO_SPARK_ORIGIN.map(value => value * 1.003));
 const vertex = `
@@ -25,7 +26,7 @@ export default function VelloreBeacon() {
   const material = useRef();
   useFrame(({ gl }) => {
     const { introMotion, scrollProgress } = useIntroStore.getState();
-    material.current.uniforms.uOpacity.value = (introMotion?.spark ?? 1) * Math.max(0, 1 - scrollProgress / 0.25);
+    material.current.uniforms.uOpacity.value = (introMotion?.spark ?? 1) * Math.max(0, 1 - getAboutScatter(scrollProgress) / 0.25);
     material.current.uniforms.uPixelRatio.value = gl.getPixelRatio();
   });
   return <points name="vellore-beacon" frustumCulled={false} renderOrder={10}>

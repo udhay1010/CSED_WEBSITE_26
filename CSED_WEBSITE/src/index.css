@@ -79,7 +79,6 @@ html::-webkit-scrollbar { display: none; }
   .hero-tagline { max-width: 350px; margin-top: 24px; }
   .hero-actions { gap: 12px; margin-top: 28px; }
   .hero-action { min-width: 0; padding: 12px 16px; min-height: 46px; font-size: 11px; border-radius: 12px; }
-  #about > .about-content { padding-left: 26vw; }
 }
 @media (max-height: 900px) and (min-width: 768px) {
   .cinematic-hero { padding-top: 17svh; }

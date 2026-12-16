@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { getAboutScatter, getGlobePose } from '../src/scene/Particles/particleConfig.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const output = process.argv[2] || 'docs/verification/particle-earth';
@@ -65,7 +66,7 @@ try {
     });
     const aboutTop = await page.locator('#about').evaluate(el => el.getBoundingClientRect().top + scrollY);
     let lastAngle;
-    for (const [state, p] of [['top', 0], ['early', 0.2], ['middle', 0.5], ['near', 0.85], ['final', 1], ['reverse', 0]]) {
+    for (const [state, p] of [['top', 0], ['early', 0.2], ['revealed', 0.45], ['middle', 0.5], ['bloom', 0.65], ['near', 0.85], ['final', 1], ['reverse', 0]]) {
       const y = p === 0 ? 0 : aboutTop - height + p * (height - 80);
       await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), y);
       await page.waitForTimeout(state === 'final' ? 14000 : 450);
@@ -93,7 +94,8 @@ try {
       if (state === 'early' || state === 'middle') {
         const restoredStars = await page.locator('.hero-dust').evaluate(async canvas => {
           const { getGlobeScreenEllipse } = await import('/src/scene/Particles/particleConfig.js');
-          const earth = getGlobeScreenEllipse(canvas.clientWidth, innerHeight);
+          const outer = window.earthTestRoot.getState().scene.children[0];
+          const earth = getGlobeScreenEllipse(canvas.clientWidth, innerHeight, { radius: outer.scale.x, y: outer.position.y });
           const top = canvas.getBoundingClientRect().top;
           const ratio = canvas.width / canvas.clientWidth;
           const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
@@ -116,12 +118,11 @@ try {
       assert.equal(data.pose.x, 0, 'Earth never moves left');
       assert.equal(data.particles.length, 2, 'surface and halo use the existing particles');
       for (const particle of data.particles) {
-        assert.ok(Math.abs(particle.scatter - p) < 0.01);
+        assert.ok(Math.abs(particle.scatter - getAboutScatter(p)) < 0.01);
         assert.ok(particle.destinations > 10000 && particle.viewport.every(value => value > 0));
         assert.equal(particle.culled, false, 'scattered stars cannot be culled with the Home sphere');
       }
-      const home = results.find(result => result.name === name && result.state === 'top');
-      if (home) assert.deepEqual(data.pose, home.pose, 'Earth keeps its original scale and position');
+      assert.deepEqual(data.pose, getGlobePose(width, height, data.progress), 'Earth reveals fully before scattering');
       if (state === 'final') {
         const glow = await page.evaluate(() => {
           const root = window.earthTestRoot.getState();

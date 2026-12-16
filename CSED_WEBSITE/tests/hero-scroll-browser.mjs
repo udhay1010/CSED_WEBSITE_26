@@ -25,7 +25,8 @@ try {
       const details = document.querySelector('.hero-details');
       let dimming;
       window.heroScrollRoot.getState().scene.traverse(object => { if (object.isPoints && object.material.uniforms.uCopyOpacity) dimming = object.material.uniforms.uCopyOpacity.value; });
-      return { y: scrollY, titleBottom: title.bottom, navbarBottom: nav.bottom, navbarHeight: nav.height, opacity: Number(getComputedStyle(details).opacity), inert: details.inert, dimming };
+      const rect = details.getBoundingClientRect();
+      return { detailsTop: rect.top, detailsBottom: rect.bottom, y: scrollY, titleBottom: title.bottom, navbarBottom: nav.bottom, navbarHeight: nav.height, opacity: Number(getComputedStyle(details).opacity), inert: details.inert, dimming };
     });
     const scroll = async y => {
       await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y);
@@ -33,8 +34,9 @@ try {
       return metrics();
     };
     const initial = await metrics();
-    const clearY = initial.y + initial.titleBottom - initial.navbarBottom;
-    await scroll(Math.min(clearY * 0.4, 120));
+    const aboutTop = await page.locator('#about').evaluate(el => el.getBoundingClientRect().top + scrollY);
+    const atProgress = p => aboutTop - height + p * (height - 80);
+    await scroll(atProgress(0.2));
     const tint = await page.evaluate(async () => {
       const { getGlobeScreenEllipse } = await import('/src/scene/Particles/particleConfig.js');
       const root = window.heroScrollRoot.getState(), atmosphere = root.scene.getObjectByName('globe-atmosphere');
@@ -46,7 +48,8 @@ try {
       root.gl.render(root.scene, root.camera);
       gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, withoutRim);
       atmosphere.visible = true;
-      const earth = getGlobeScreenEllipse(innerWidth, innerHeight), ratio = gl.drawingBufferWidth / innerWidth;
+      const outer = root.scene.children[0];
+      const earth = getGlobeScreenEllipse(innerWidth, innerHeight, { radius: outer.scale.x, y: outer.position.y }), ratio = gl.drawingBufferWidth / innerWidth;
       let interiorRed = 0, rimRed = 0, interiorPixels = 0;
       for (let i = 0; i < count; i += 4) {
         const pixel = i / 4, x = (pixel % gl.drawingBufferWidth) / ratio, y = innerHeight - Math.floor(pixel / gl.drawingBufferWidth) / ratio;
@@ -58,25 +61,29 @@ try {
     });
     await page.screenshot({ path: `${output}/${name}-neutral-scroll.png` });
     assert.ok(tint.interiorPixels > 1000 && tint.interiorRed === 0 && tint.rimRed > 0, `${name}: atmosphere lights only the rim and never fills Earth: ${JSON.stringify(tint)}`);
-    const before = await scroll(clearY - initial.navbarHeight - 20);
+    const before = await scroll(atProgress(0.45));
     assert.equal(before.opacity, 1); assert.equal(before.inert, false);
-    const middle = await scroll(clearY - initial.navbarHeight / 2);
-    assert.ok(middle.opacity > 0.2 && middle.opacity < 0.8, 'supporting copy fades smoothly during the final navbar crossing');
-    const cleared = await scroll(clearY + 2);
-    assert.ok(cleared.titleBottom <= cleared.navbarBottom);
+    const held = await scroll(atProgress(0.5));
+    assert.ok(held.opacity > 0.999 && !held.inert, 'copy stays fully visible through the complete Earth');
+    assert.ok(held.detailsTop > held.navbarBottom && held.detailsBottom < height, 'both lines and buttons remain onscreen');
+    await page.screenshot({ path: `${output}/${name}-full-earth-copy.png` });
+    const middle = await scroll(atProgress(0.75));
+    assert.ok(Math.abs(middle.opacity - 0.5) < 0.02, 'copy fades with the second-half star scatter');
+    assert.ok(Math.abs(middle.dimming - middle.opacity) < 0.02, 'particle dimming tracks the visible copy');
+    const cleared = await scroll(atProgress(1));
     assert.equal(cleared.opacity, 0); assert.equal(cleared.inert, true); assert.equal(cleared.dimming, 0);
-    await page.screenshot({ path: `${output}/${name}-title-cleared.png` });
-    const beyond = await scroll(clearY + 80);
+    await page.screenshot({ path: `${output}/${name}-scatter-complete.png` });
+    const beyond = await scroll(atProgress(1) + 80);
     assert.equal(beyond.opacity, 0);
-    const reverse = await scroll(clearY - initial.navbarHeight / 2);
+    const reverse = await scroll(atProgress(0.75));
     assert.ok(Math.abs(reverse.opacity - middle.opacity) < 0.02, 'reverse scrolling restores the same intermediate fade');
     const restored = await scroll(0);
     assert.equal(restored.opacity, 1); assert.equal(restored.inert, false); assert.equal(restored.dimming, 1);
     assert.ok(await page.getByRole('link', { name: 'Our initiatives' }).isVisible());
-    results.push({ name, tint, before, middle, cleared, beyond, reverse, restored });
+    results.push({ name, tint, before, held, middle, cleared, beyond, reverse, restored });
     await page.close();
   }
   assert.deepEqual(errors, []);
   await writeFile(`${output}/results.json`, JSON.stringify({ results, errors }, null, 2));
-  console.log('PASS: desktop/tablet/mobile neutral globe, navbar-relative hero fade, hidden-control accessibility, local particle dimming, and reverse scrolling.');
+  console.log('PASS: desktop/tablet/mobile neutral globe, full-Earth copy hold and scatter-driven fade, hidden-control accessibility, local particle dimming, and reverse scrolling.');
 } finally { await browser.close(); }

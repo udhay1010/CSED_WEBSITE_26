@@ -26,7 +26,11 @@ varying float vOcean;
 varying float vFacing;
 varying float vScatter;
 void main() {
-  float scatter = smoothstep(0.0, 1.0, clamp((uScatter - aScatter.z * 0.18) / 0.82, 0.0, 1.0));
+  float starDensity = mix(0.0002, 0.011, pow(clamp((aScatter.y + 1.0) / 1.8, 0.0, 1.0), 3.0));
+  float selectedStar = step(1.0 - starDensity, aScatter.z);
+  // Clear the dense surface in place before the sparse About stars travel outward.
+  float surfaceFade = 1.0 - smoothstep(0.0, 0.12, uScatter);
+  float scatter = selectedStar * smoothstep(0.08, 1.0, uScatter);
   float reference = uReference * (1.0 - scatter);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   // Subpixel surface jitter breaks up the map's regular sampling only in the close-up.
@@ -34,17 +38,18 @@ void main() {
   vec3 normal = normalize(normalMatrix * normalize(position));
   float facing = dot(normal, normalize(-mv.xyz));
   vScatter = scatter;
-  float depth = 30.0 + aScatter.z * 15.0;
+  // Independent depth variation keeps the selected stars from settling on one flat plane.
+  float depth = 30.0 + fract(sin(dot(aScatter.xy, vec2(12.9898, 78.233))) * 43758.5453) * 25.0;
   vec4 star = vec4(aScatter.xy * uViewport * 0.5 * depth / 40.0, -depth, 1.0);
   mv = mix(mv, star, scatter);
+  mv.xy += normalize(star.xy + vec2(0.001)) * uViewport * 0.08 * sin(scatter * 3.14159265);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aSize * uPixelRatio * clamp(40.0 / -mv.z, 0.65, 1.8) * uScale;
   vAlpha = smoothstep(-0.005, 0.012, facing);
   vColor = aColor;
   vOcean = aOcean;
   vFacing = max(facing, 0.0);
-  float starDensity = mix(0.0002, 0.011, pow(clamp((aScatter.y + 1.0) / 1.8, 0.0, 1.0), 3.0));
-  float starAlpha = step(1.0 - starDensity, aScatter.z) * (0.95 + aScatter.x * 0.05);
+  float starAlpha = selectedStar * (0.95 + aScatter.x * 0.05);
   vAlpha = mix(vAlpha, starAlpha, scatter);
   vColor = mix(vColor, mix(vec3(1.0), vec3(1.0, 0.55, 0.62), step(0.5, aScatter.x)), scatter);
   vOcean = mix(vOcean, 0.0, scatter);
@@ -69,7 +74,7 @@ void main() {
     vAlpha = mix(vAlpha, starAlpha * 0.65, scatter);
     gl_PointSize = mix(gl_PointSize, (3.4 + aScatter.y * 0.8) * uPixelRatio * 4.0, scatter);
     vAlpha = max(vAlpha, vPulse * 0.8);
-    if (vAlpha < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
+    if (vAlpha < 0.01 && uScatter == 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
   }
   if (reference > 0.0) {
     float grain = 0.7 + 0.3 * aScatter.z;
@@ -104,4 +109,9 @@ void main() {
     float revealed = uReveal <= 0.0 ? 0.0 : smoothstep(signalAngle - 0.003, signalAngle + 0.003, uReveal);
     vAlpha *= revealed;
   }
+  // The few released stars brighten as the dense surface disappears, avoiding a dark gap.
+  vAlpha = max(vAlpha, starAlpha * smoothstep(0.0, 0.25, uScatter) * (uHalo > 0.5 ? 0.65 : 1.0));
+  // Apply after reference lighting and halos so neither can revive discarded surface dots.
+  vAlpha *= mix(surfaceFade, 1.0, selectedStar);
+  if (vAlpha < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
 }

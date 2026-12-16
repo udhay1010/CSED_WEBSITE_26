@@ -6,17 +6,27 @@ export const CAMERA_DISTANCE = 40;
 export const CAMERA_FOV = 45;
 export const GLOBE_VIEW_ROTATION = [-0.55, -3.05, 0];
 
+// The first half reveals the whole Earth; only the second half releases About stars.
+export function getAboutScatter(progress) {
+  return Math.max(0, Math.min(1, (progress - 0.5) / 0.5));
+}
+
 // Frame the actual sphere's tangent, rather than its equatorial plane.
-export function getGlobePose(width, height) {
+export function getGlobePose(width, height, progress = 0) {
   const halfHeight = CAMERA_DISTANCE * Math.tan(CAMERA_FOV * Math.PI / 360);
   const mobile = width < 768;
   const homeRadius = Math.min(halfHeight * 1.5, halfHeight * width / height * 1.95);
   const q = (1 - 2 * (mobile ? 0.43 : 0.42)) * halfHeight / CAMERA_DISTANCE;
   const homeY = q * CAMERA_DISTANCE - homeRadius * Math.sqrt(1 + q * q);
+  const reveal = Math.max(0, Math.min(1, progress / 0.45));
+  const eased = reveal * reveal * (3 - 2 * reveal);
+  // Fit the sphere's perspective silhouette inside both desktop and portrait viewports.
+  const screenRadius = halfHeight * Math.min(0.7, width / height * 0.82);
+  const fullRadius = CAMERA_DISTANCE * screenRadius / Math.hypot(CAMERA_DISTANCE, screenRadius);
   return {
-    radius: homeRadius,
+    radius: homeRadius + (fullRadius - homeRadius) * eased,
     x: 0,
-    y: homeY,
+    y: homeY + (0 - homeY) * eased,
   };
 }
 
