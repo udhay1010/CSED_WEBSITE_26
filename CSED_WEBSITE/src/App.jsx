@@ -8,7 +8,7 @@ import Events   from "./components/sections/Events/Events";
 import Board    from "./components/sections/Board/Board";
 import GlobeScene from "./scene/GlobeScene";
 import GlobeIntro from "./components/sections/Home/Intro/GlobeIntro";
-import SiteBackground from "./components/effects/SiteBackground";
+import SectionGradientBand from "./components/layout/SectionGradientBand";
 import { useIntroStore } from "./store/introStore";
 import "./App.css";
 
@@ -71,7 +71,6 @@ function App() {
 
   return (
     <>
-      <SiteBackground />
       <GlobeIntro />
       {/* ── Persistent Three.js globe canvas — fixed, z-5 ── */}
       <div aria-hidden="true" data-globe-stage style={{
@@ -92,9 +91,11 @@ function App() {
         <Navbar />
         <main>
           <Home />
-          <About />
-          <Events />
-          <Board />
+          <SectionGradientBand
+            about={<About />}
+            events={<Events />}
+            board={<Board />}
+          />
         </main>
         <Footer />
       </div>

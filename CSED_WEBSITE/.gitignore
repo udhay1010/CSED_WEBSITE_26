@@ -39,3 +39,10 @@ node_modules/
 /docs/verification/**/measurements.json
 /docs/verification/**/before-*.json
 /docs/verification/navbar-direction/before-hook.js
+
+# Environment variables / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
