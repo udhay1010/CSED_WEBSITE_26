@@ -97,7 +97,7 @@ export default function GlobeScene() {
         dpr={[1, compact ? 1.25 : 1.5]}
         frameloop={visible && pageVisible ? 'always' : 'never'}
         fallback={null}
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
         {landMask && nightLights && <GlobeMesh isLand={landMask} nightLights={nightLights} compact={compact} reducedMotion={reducedMotion} />}
       </Canvas>
