@@ -1,0 +1,37 @@
+{
+  "2026": [
+    { "name": "Member One", "designation": "Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Two", "designation": "Vice-Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Three", "designation": "Secretary", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Four", "designation": "Tech Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Five", "designation": "Design Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Six", "designation": "Events Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Seven", "designation": "Marketing Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Eight", "designation": "Finance Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Nine", "designation": "Outreach Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Ten", "designation": "Editorial Head", "linkedin": "https://www.linkedin.com/" }
+  ],
+  "2025": [
+    { "name": "Member One", "designation": "Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Two", "designation": "Vice-Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Three", "designation": "Secretary", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Four", "designation": "Tech Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Five", "designation": "Design Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Six", "designation": "Events Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Seven", "designation": "Marketing Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Eight", "designation": "Finance Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Nine", "designation": "Outreach Head", "linkedin": "https://www.linkedin.com/" }
+  ],
+  "2024": [
+    { "name": "Member One", "designation": "Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Two", "designation": "Vice-Chairperson", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Three", "designation": "Secretary", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Four", "designation": "Tech Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Five", "designation": "Design Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Six", "designation": "Events Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Seven", "designation": "Marketing Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Eight", "designation": "Finance Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Nine", "designation": "Outreach Head", "linkedin": "https://www.linkedin.com/" },
+    { "name": "Member Ten", "designation": "Editorial Head", "linkedin": "https://www.linkedin.com/" }
+  ]
+}
