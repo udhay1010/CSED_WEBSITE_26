@@ -5,8 +5,8 @@
 
    Layout (year dial always below the folders):
      < 640px      sideways swipe carousel, one folder at a time
-     640–1023px   folders wrap 3 + 2
-     ≥ 1024px     one row of 5 separate folders */
+     640–1023px   as many folders per row as fit
+     ≥ 1024px     even rows of up to 5 folders (--cols, set by the script) */
 
 .board-section {
   --board-red: #e50914;
@@ -141,7 +141,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 0 40px -12px rgba(229, 9, 20, 0.45), inset 0 0 30px -14px rgba(229, 9, 20, 0.5);
   transform: rotate(var(--rot));
-  transition: transform 0.9s var(--dial-ease);
+  transition: transform 0.65s var(--dial-ease);
 }
 
 .board-dial__ticks {
@@ -174,7 +174,9 @@
   cursor: pointer;
   transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1 - var(--rot)));
   transition:
-    transform 0.9s var(--dial-ease),
+    transform 0.65s var(--dial-ease),
+    opacity 0.35s,
+    visibility 0.35s,
     color 0.3s,
     border-color 0.3s,
     box-shadow 0.3s;
@@ -194,6 +196,12 @@
   color: #fff;
   border-color: var(--board-red);
   box-shadow: 0 0 18px rgba(229, 9, 20, 0.55);
+}
+
+/* years too far round the ring to show; they appear as it turns */
+.board-dial__node.is-far {
+  opacity: 0;
+  visibility: hidden;
 }
 
 /* pointer above the ring, pointing down */
@@ -271,18 +279,20 @@
   will-change: transform;
 }
 
-/* One row of 5 separate folders, evenly spaced and top-aligned. */
+/* Even rows of separate folders. A folder is always as wide as in a full row
+   of 5; the container narrows when there are fewer columns, so rows wrap
+   after --cols folders and stay centred. */
 @media (min-width: 1024px) {
   .board-cards {
     --card-gap: clamp(22px, 2.6vw, 44px);
     width: 100%;
-    max-width: 1240px;
-    flex-wrap: nowrap;
-    gap: var(--card-gap);
+    max-width: calc((min(100%, 1240px) + var(--card-gap)) * var(--cols) / 5 - var(--card-gap));
+    gap: 48px var(--card-gap);
   }
 
   .board-card {
-    --w: calc((100% - 4 * var(--card-gap)) / 5);
+    /* a hair under the exact share, so rounding can't push one to a new row */
+    --w: calc((100% - (var(--cols) - 1) * var(--card-gap)) / var(--cols) - 0.1px);
     flex: 0 0 var(--w);
     width: var(--w);
     height: auto;
@@ -344,7 +354,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.3cqh;
+  gap: 1.1cqh;
 }
 
 .board-card__slashes {
@@ -358,6 +368,11 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--board-ink);
+  /* long names: two lines at most */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .board-card__sub {
@@ -365,6 +380,14 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--board-muted);
+}
+
+/* long designations: one line (the spine shows them in full) */
+.board-card .board-card__sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .board-card__socials {
@@ -444,7 +467,7 @@
   position: absolute;
   left: 4%;
   right: 18%;
-  top: 31%;
+  top: 33%;
   bottom: -5%;
   overflow: hidden;
   display: grid;
@@ -462,6 +485,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 25%; /* favour faces when cropping */
 }
 
 .board-card__photo svg {
@@ -595,6 +619,8 @@
 
   .board-dots {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 
   .board-dots button {
