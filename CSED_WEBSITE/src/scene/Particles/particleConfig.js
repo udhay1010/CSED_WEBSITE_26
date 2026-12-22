@@ -11,6 +11,11 @@ export function getAboutScatter(progress) {
   return Math.max(0, Math.min(1, (progress - 0.5) / 0.5));
 }
 
+export function getGlobeSurfaceOpacity(progress) {
+  const fade = Math.max(0, Math.min(1, (getAboutScatter(progress) - 0.12) / 0.22));
+  return 1 - fade * fade * (3 - 2 * fade);
+}
+
 // Frame the actual sphere's tangent, rather than its equatorial plane.
 export function getGlobePose(width, height, progress = 0) {
   const halfHeight = CAMERA_DISTANCE * Math.tan(CAMERA_FOV * Math.PI / 360);
@@ -23,8 +28,10 @@ export function getGlobePose(width, height, progress = 0) {
   // Fit the sphere's perspective silhouette inside both desktop and portrait viewports.
   const screenRadius = halfHeight * Math.min(0.7, width / height * 0.82);
   const fullRadius = CAMERA_DISTANCE * screenRadius / Math.hypot(CAMERA_DISTANCE, screenRadius);
+  const breathPhase = Math.min(1, getAboutScatter(progress) / 0.3);
+  const breath = 1 + 0.03 * Math.sin(Math.PI * breathPhase * breathPhase * (3 - 2 * breathPhase));
   return {
-    radius: homeRadius + (fullRadius - homeRadius) * eased,
+    radius: (homeRadius + (fullRadius - homeRadius) * eased) * breath,
     x: 0,
     y: homeY + (0 - homeY) * eased,
   };

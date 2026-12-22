@@ -3,6 +3,7 @@ import React, { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./Footer.css";
+import StoryHeading from "../../effects/StoryHeading";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -350,8 +351,10 @@ export function HeroShowcase({
    --------------------------- */
 export function FooterFull() {
   return (
-    <footer data-nav-theme="dark" className="site-footer" id="site-footer">
-      <div className="footer-inner">
+    <footer data-story-section data-nav-theme="dark" className="site-footer" id="site-footer" aria-labelledby="contact-story-title">
+      <StoryHeading id="contact-story-title">What could we build together?</StoryHeading>
+      <div data-story-content className="footer-inner">
+        <p className="story-support">Bring your curiosity, your perspective, and an idea you want to explore.</p>
         {/* Top row with brand copy and grouped links. */}
         <div className="footer-top">
           <div className="footer-brand">

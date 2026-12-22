@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import posts from '../../../data/blogs';
 import './Events.css';
+import StoryHeading from '../../effects/StoryHeading';
 
 const cardPosts = Array.from({ length: 18 }, (_, i) => ({ ...posts[i % posts.length], cardId: i }));
 
@@ -174,9 +175,12 @@ export default function Events() {
   const closeReader = () => setArticle(null);
 
   return (
-    <section id="events" aria-labelledby="events-title" data-nav-theme="dark" className="blogs-section">
+    <section data-story-section id="events" aria-labelledby="events-title" data-nav-theme="dark" className="blogs-section">
+      <StoryHeading id="events-title" sideLabel="EVENTS">How have we put ideas into action?</StoryHeading>
+      <div data-story-content>
+      <p className="story-support">Explore the experiences, conversations, and initiatives we’ve brought to life.</p>
       <div className="blogs-explorer">
-        <h2 id="events-title" className="blogs-side-label">Events</h2>
+        <span data-story-label-slot className="events-label-slot" aria-hidden="true">EVENTS</span>
         <div className="blog-sphere-stage">
           <div className="blog-sphere-glow" />
           <Canvas
@@ -193,6 +197,8 @@ export default function Events() {
       <p className="blogs-hint">
         Drag to explore <i>·</i> Hover to pause <i>·</i> Click to read
       </p>
+
+      </div>
 
       {article && (
         <div

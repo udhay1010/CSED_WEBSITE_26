@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import { createParticleGeometry } from './ParticleGeometry';
 import { createParticleMaterial } from './ParticleMaterial';
-import { PARTICLE_COUNT, getAboutScatter } from './particleConfig';
+import { PARTICLE_COUNT, getAboutScatter, getGlobeSurfaceOpacity } from './particleConfig';
 import { useIntroStore } from '../../store/introStore';
 import { getSignalRadius, INTRO_SPARK_ORIGIN } from './globeIntro';
 
-export default function ParticleSystem({ isLand, nightLights, compact }) {
+export default function ParticleSystem({ isLand, nightLights, compact, reducedMotion }) {
   const geometry = useMemo(() => createParticleGeometry(isLand, compact ? 48000 : PARTICLE_COUNT, nightLights), [isLand, nightLights, compact]);
   const material = useMemo(() => createParticleMaterial(), []);
   const haloMaterial = useMemo(() => createParticleMaterial(true), []);
@@ -30,8 +30,9 @@ export default function ParticleSystem({ isLand, nightLights, compact }) {
   const spark = useMemo(() => new Vector3(), []);
   useEffect(() => { useIntroStore.setState({ globeReady: true }); }, []);
   useEffect(() => () => { geometry.dispose(); material.dispose(); haloMaterial.dispose(); }, [geometry, material, haloMaterial]);
-  useFrame(({ gl, viewport, size, camera }) => {
-    const progress = getAboutScatter(useIntroStore.getState().scrollProgress);
+  useFrame(({ gl, viewport, size, camera, clock }) => {
+    const state = useIntroStore.getState();
+    const progress = getAboutScatter(state.scrollProgress);
     const motion = useIntroStore.getState().introMotion;
     const copyOpacity = (motion?.copy ?? 1) * useIntroStore.getState().heroOpacity;
     const rects = material.uniforms.uCopyRects.value;
@@ -53,6 +54,9 @@ export default function ParticleSystem({ isLand, nightLights, compact }) {
       mesh.material.uniforms.uColorInvert.value = 0;
       mesh.material.uniforms.uScale.value = 1 - progress * 0.2;
       mesh.material.uniforms.uScatter.value = progress;
+      mesh.material.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
+      mesh.material.uniforms.uSurfaceOpacity.value = getGlobeSurfaceOpacity(state.scrollProgress);
+      mesh.material.uniforms.uTime.value = reducedMotion ? 0 : clock.elapsedTime;
       mesh.material.uniforms.uViewport.value.set(viewport.width, viewport.height);
       mesh.material.uniforms.uReveal.value = motion ? getSignalRadius(motion.ripple) : Math.PI + 0.1;
       mesh.material.uniforms.uCopyRects.value = rects;

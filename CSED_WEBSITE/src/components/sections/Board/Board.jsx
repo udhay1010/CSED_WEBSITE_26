@@ -1,14 +1,12 @@
-import React from 'react';
+import StoryHeading from '../../effects/StoryHeading';
 
-const Board = () => {
+export default function Board() {
   return (
-    <section id="board" data-nav-theme="dark" className="relative z-10 min-h-screen py-10">
-      <div className="container mx-auto px-4">
-        <h2 className="text-3xl font-bold mb-6">Board</h2>
-        {/* Add Board content here */}
+    <section id="board" data-story-section data-nav-theme="dark" aria-labelledby="board-title" className="relative z-10">
+      <StoryHeading id="board-title">Who’s taking the next step?</StoryHeading>
+      <div data-story-content>
+        <p className="story-support">Meet the people guiding CSED’s current chapter.</p>
       </div>
     </section>
   );
-};
-
-export default Board;
+}

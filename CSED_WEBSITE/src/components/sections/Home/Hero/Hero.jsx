@@ -36,10 +36,10 @@ export default function Hero() {
         const size = (i % 11 ? 0.8 : 1.3) * 1.025;
         ctx.fillRect(x, y, size, size);
       }
-      for (let index = 0; index < (width < 768 ? 42 : 140); index++) {
+      for (let index = 0; index < (width < 768 ? 56 : 180); index++) {
         const targetY = (0.08 + rand(index + 3001) * 0.92) * height;
         const { x, y } = starPosition(rand(index + 2001) * width, targetY);
-        const visibility = 0.03 + 0.97 * Math.pow(Math.min(1, targetY / window.innerHeight), 1.6);
+        const visibility = 0.08 + 0.92 * Math.pow(Math.min(1, targetY / window.innerHeight), 1.5);
         const radius = 0.9 + rand(index + 4001) * 0.7;
         const color = index % 4 ? '235,242,255' : '255,140,158';
         const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 4);

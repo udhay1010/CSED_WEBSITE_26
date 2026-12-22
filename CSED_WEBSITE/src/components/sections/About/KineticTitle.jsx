@@ -104,6 +104,7 @@ export default function KineticTitle({ startAnimation = false }) {
         <div 
           ref={aboutInnerRef}
           className="absolute top-1/2 left-0 w-full h-[40px] sm:h-[60px] -translate-y-1/2 flex items-center justify-center z-10 origin-center"
+          style={{ opacity: 0 }}
         >
           <span
             className="text-white text-xl sm:text-3xl md:text-4xl font-black tracking-[0.3em] sm:tracking-[0.4em]"

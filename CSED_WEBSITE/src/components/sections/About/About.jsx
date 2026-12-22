@@ -1,14 +1,20 @@
-import React, { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import SplitType from "split-type";
 import KineticTitle from "./KineticTitle";
 import ShootingStars from "../../effects/ShootingStars";
-import { useIntroStore } from "../../../store/introStore";
+import StoryHeading from "../../effects/StoryHeading";
 import "./About.css";
 
-const SEARCH_QUERY = "CSED VIT VELLORE";
-const WELCOME_MESSAGE =
-  "WELCOME TO CSED, VIT'S PIONEERING SOCIAL ENTREPRENEURSHIP CLUB. SINCE 2010, WE'VE HOSTED IMPACTFUL EVENTS AND A VIBRANT COMMUNITY. EXPLORE OPPORTUNITIES TO INNOVATE AND DRIVE POSITIVE CHANGE WITH US!";
+gsap.registerPlugin(ScrollTrigger);
+
+const SEARCH_QUERY = "What is CSED?";
+const WELCOME_PARAGRAPHS = [
+  "Since 2010, CSED has brought students at VIT Vellore together around a shared purpose—exploring how entrepreneurship can serve people and communities.",
+  "We come with different interests, perspectives, and ideas. What brings us together is the willingness to listen, learn from one another, and work towards something meaningful.",
+  "Each generation adds to what earlier members began. At CSED, you become part of that continuing story—and help shape what comes next.",
+];
 
 export default function About() {
   const containerRef    = useRef(null);
@@ -24,32 +30,6 @@ export default function About() {
   const [typedText, setTypedText] = useState("");
   const [phase, setPhase]         = useState("idle");
   const [hasEntered, setHasEntered] = useState(false);
-
-  const scrollProgress = useIntroStore((s) => s.scrollProgress);
-  const ABOUT_REVEAL_THRESHOLD = 0.65;
-  const showAbout = scrollProgress >= ABOUT_REVEAL_THRESHOLD;
-
-  const revealStyle = {
-    opacity: showAbout ? 1 : 0,
-    visibility: showAbout ? "visible" : "hidden",
-    transform: showAbout ? "translateY(0)" : "translateY(10px)",
-    transition: "opacity 0.6s ease-out, transform 0.6s ease-out, visibility 0.6s"
-  };
-
-  // Intersection Observer to start animations when scrolled into view
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setHasEntered(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.6 }
-    );
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   // Star spin on mouse drag / move
   useEffect(() => {
@@ -206,8 +186,9 @@ export default function About() {
     const section      = containerRef.current;
     if (!loadingBar || !searchBar || !welcomeBlock || !welcomeText || !rayCanvas || !section) return;
 
-    const words = WELCOME_MESSAGE.split(" ");
-    welcomeText.innerHTML = words.map(w => `<span class="welcome-word">${w}</span>`).join(" ");
+    welcomeText.innerHTML = WELCOME_PARAGRAPHS.map(paragraph =>
+      `<p>${paragraph.split(" ").map(word => `<span class="welcome-word">${word}</span>`).join(" ")}</p>`
+    ).join("");
 
     const tl = gsap.timeline();
     if (cursor) tl.to(cursor, { opacity: 0, duration: 0.2 }, 0);
@@ -293,28 +274,28 @@ export default function About() {
   return (
     <section
       id="about"
+      data-story-section
+      aria-labelledby="about-story-title"
       data-nav-theme="dark"
       ref={containerRef}
       className="about-section relative w-full text-white overflow-hidden"
     >
       <ShootingStars />
-      <div style={revealStyle} className="absolute inset-0 pointer-events-none z-30">
+      <div style={{ opacity: "var(--story-content-opacity, 0)" }} className="absolute inset-0 pointer-events-none z-30">
         <canvas ref={rayCanvasRef} className="absolute top-0 left-0" style={{ opacity: 1 }} />
       </div>
 
-      {/* One shared axis for the animated title and content. */}
-      <div className="about-title relative z-50 pointer-events-none">
-        <div style={revealStyle}>
-          <KineticTitle startAnimation={hasEntered} />
-        </div>
-      </div>
+      <StoryHeading id="about-story-title" className="about-title" onDock={setHasEntered}>
+        <KineticTitle startAnimation={hasEntered} />
+        <span className="story-question">What brings us together?</span>
+      </StoryHeading>
 
-      <div className="about-content relative" style={{ zIndex: 20 }}>
-        <div style={revealStyle} className="about-content-inner">
+      <div data-story-content className="about-content relative" style={{ zIndex: 20 }}>
+        <div className="about-content-inner">
 
         <div className="about-tagline-row flex items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white">
-          <span ref={taglineRef} className="anim-tagline">Our Social Entrepreneurship Journey</span>
-          <span ref={starRef} className="text-[#E50914] text-2xl md:text-4xl inline-block origin-center filter drop-shadow-[0_0_8px_rgba(229,9,20,0.5)]">✦</span>
+          <span ref={taglineRef} className="anim-tagline" style={{ opacity: 0 }}>A place to belong. A purpose to build together.</span>
+          <span ref={starRef} style={{ opacity: 0 }} className="text-[#E50914] text-2xl md:text-4xl inline-block origin-center filter drop-shadow-[0_0_8px_rgba(229,9,20,0.5)]">✦</span>
         </div>
 
         <div ref={searchWrapperRef} className="gsearch-neon-wrapper" style={{ opacity: 0 }}>

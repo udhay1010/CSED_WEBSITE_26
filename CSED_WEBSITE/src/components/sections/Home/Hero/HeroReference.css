@@ -1,4 +1,5 @@
 .cinematic-hero.reference-hero { min-height: max(100svh, 640px); padding: 0 20px; }
+.reference-hero .hero-dust { z-index: 1; }
 .reference-hero .hero-copy { min-height: inherit; max-width: 1400px; z-index: auto; }
 .reference-hero .hero-title { position: absolute; top: calc(42svh - 0.8em); left: 0; width: 100%; z-index: 4; font-size: clamp(110px, min(32svh, 30vw), 360px); letter-spacing: 0.02em; text-indent: 0.02em; line-height: 0.95; }
 .reference-hero .hero-title > span { color: var(--red); }

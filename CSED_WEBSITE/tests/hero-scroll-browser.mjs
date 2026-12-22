@@ -63,11 +63,11 @@ try {
     assert.ok(tint.interiorPixels > 1000 && tint.interiorRed === 0 && tint.rimRed > 0, `${name}: atmosphere lights only the rim and never fills Earth: ${JSON.stringify(tint)}`);
     const before = await scroll(atProgress(0.45));
     assert.equal(before.opacity, 1); assert.equal(before.inert, false);
-    const held = await scroll(atProgress(0.5));
-    assert.ok(held.opacity > 0.999 && !held.inert, 'copy stays fully visible through the complete Earth');
+    const held = await scroll(atProgress(0.575));
+    assert.ok(held.opacity > 0.999 && !held.inert, 'copy stays fully visible through the first expansion peak');
     assert.ok(held.detailsTop > held.navbarBottom && held.detailsBottom < height, 'both lines and buttons remain onscreen');
     await page.screenshot({ path: `${output}/${name}-full-earth-copy.png` });
-    const middle = await scroll(atProgress(0.75));
+    const middle = await scroll(atProgress(0.675));
     assert.ok(Math.abs(middle.opacity - 0.5) < 0.02, 'copy fades with the second-half star scatter');
     assert.ok(Math.abs(middle.dimming - middle.opacity) < 0.02, 'particle dimming tracks the visible copy');
     const cleared = await scroll(atProgress(1));
@@ -75,7 +75,7 @@ try {
     await page.screenshot({ path: `${output}/${name}-scatter-complete.png` });
     const beyond = await scroll(atProgress(1) + 80);
     assert.equal(beyond.opacity, 0);
-    const reverse = await scroll(atProgress(0.75));
+    const reverse = await scroll(atProgress(0.675));
     assert.ok(Math.abs(reverse.opacity - middle.opacity) < 0.02, 'reverse scrolling restores the same intermediate fade');
     const restored = await scroll(0);
     assert.equal(restored.opacity, 1); assert.equal(restored.inert, false); assert.equal(restored.dimming, 1);

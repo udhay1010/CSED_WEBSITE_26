@@ -37,7 +37,9 @@ function Navbar() {
     const section = document.getElementById(destinations[link]);
     if (section) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: window.scrollY + section.getBoundingClientRect().top - 80, behavior: reduced ? 'instant' : 'smooth' });
+      const target = section;
+      const navbarBottom = row.current?.getBoundingClientRect().bottom ?? 80;
+      window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - navbarBottom, behavior: reduced ? 'instant' : 'smooth' });
     }
 
     setActive(link);

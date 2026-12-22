@@ -557,7 +557,7 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
   }, [reducedMotion]);
 
   return (
-    <div ref={bandRef} className="relative overflow-x-clip isolate">
+    <div ref={bandRef} className="relative overflow-x-clip">
       <div
         ref={bgFixedRef}
         aria-hidden="true"
@@ -819,10 +819,10 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
       </div>
 
       <div ref={fgLayerRef} className="relative z-10 pointer-events-auto">
-        {about && <div data-band-reveal>{about}</div>}
-        {events && <div data-band-reveal>{events}</div>}
+        {about && <div>{about}</div>}
+        {events && <div>{events}</div>}
         {blogs && <div data-band-reveal>{blogs}</div>}
-        {board && <div data-band-reveal>{board}</div>}
+        {board && <div>{board}</div>}
       </div>
     </div>
   );

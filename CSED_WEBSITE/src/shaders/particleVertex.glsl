@@ -2,6 +2,7 @@ attribute float aSize;
 attribute vec3 aColor;
 attribute float aOcean;
 attribute vec3 aScatter;
+attribute vec4 aTwinkle;
 attribute vec2 aMap;
 attribute float aCoast;
 attribute float aNight;
@@ -15,6 +16,9 @@ uniform float uCopyOpacity;
 uniform vec2 uScreenSize;
 varying float vPulse;
 uniform float uScatter;
+uniform float uReducedMotion;
+uniform float uSurfaceOpacity;
+uniform float uTime;
 uniform vec2 uViewport;
 uniform float uPixelRatio;
 uniform float uScale;
@@ -25,24 +29,38 @@ varying float vAlpha;
 varying float vOcean;
 varying float vFacing;
 varying float vScatter;
+varying float vStarRelease;
 void main() {
   float starDensity = mix(0.0002, 0.011, pow(clamp((aScatter.y + 1.0) / 1.8, 0.0, 1.0), 3.0));
   float selectedStar = step(1.0 - starDensity, aScatter.z);
-  // Clear the dense surface in place before the sparse About stars travel outward.
-  float surfaceFade = 1.0 - smoothstep(0.0, 0.12, uScatter);
-  float scatter = selectedStar * smoothstep(0.08, 1.0, uScatter);
+  float depthSeed = fract(sin(dot(aScatter.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  // A few of the eventual stars retain the silhouette before joining the bloom.
+  float memory = selectedStar * step(0.82, depthSeed) * (1.0 - uReducedMotion);
+  float releaseDelay = mix(0.18, 0.5, memory) + depthSeed * 0.04;
+  float scatter = selectedStar * smoothstep(releaseDelay, 1.0, uScatter);
+  scatter = mix(scatter, selectedStar * step(0.18, uScatter), uReducedMotion);
   float reference = uReference * (1.0 - scatter);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   // Subpixel surface jitter breaks up the map's regular sampling only in the close-up.
   mv.xy += (aScatter.xy * 0.035) * reference;
   vec3 normal = normalize(normalMatrix * normalize(position));
   float facing = dot(normal, normalize(-mv.xyz));
+  float radius = length(modelViewMatrix[0].xyz);
+  float distance = length((modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+  float tangentRadius = radius * sqrt(max(0.0, 1.0 - radius * radius / (distance * distance)));
+  float angle = aScatter.x * 3.14159265;
+  vec4 outline = vec4(vec2(cos(angle), sin(angle)) * tangentRadius,
+    -distance + radius * radius / distance, 1.0);
+  mv = mix(mv, outline, memory * smoothstep(0.08, 0.3, uScatter));
   vScatter = scatter;
   // Independent depth variation keeps the selected stars from settling on one flat plane.
-  float depth = 30.0 + fract(sin(dot(aScatter.xy, vec2(12.9898, 78.233))) * 43758.5453) * 25.0;
+  float nearStar = selectedStar * step(0.94, fract(aScatter.z * 173.0 + aScatter.x * 23.3)) * (1.0 - uReducedMotion);
+  float depth = mix(30.0 + depthSeed * 25.0, 18.0 + depthSeed * 12.0, nearStar);
   vec4 star = vec4(aScatter.xy * uViewport * 0.5 * depth / 40.0, -depth, 1.0);
   mv = mix(mv, star, scatter);
-  mv.xy += normalize(star.xy + vec2(0.001)) * uViewport * 0.08 * sin(scatter * 3.14159265);
+  float bloom = sin(scatter * 3.14159265) * (1.0 - uReducedMotion);
+  mv.xy += normalize(star.xy + vec2(0.001)) * uViewport * 0.06 * bloom;
+  mv.z += nearStar * bloom * 6.0;
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aSize * uPixelRatio * clamp(40.0 / -mv.z, 0.65, 1.8) * uScale;
   vAlpha = smoothstep(-0.005, 0.012, facing);
@@ -93,6 +111,33 @@ void main() {
     vAlpha = max(vAlpha, horizon * retained * (uHalo > 0.5 ? 0.18 : 0.65));
     gl_PointSize *= 1.0 + horizon * 0.25;
   }
+  float release = selectedStar * smoothstep(0.12, 0.38, uScatter);
+  vStarRelease = release;
+  float glowStrength = uHalo > 0.5 ? 0.65 : 1.0;
+  vAlpha = max(vAlpha, starAlpha * release * glowStrength);
+  // Reduced motion uses a surface/star crossfade without the orbiting outline or fly-through.
+  vAlpha = mix(vAlpha, starAlpha * smoothstep(0.18, 0.55, uScatter) * glowStrength,
+    selectedStar * uReducedMotion * step(0.0001, uScatter));
+  vColor = mix(vColor, mix(vec3(1.0), vec3(1.0, 0.55, 0.62), step(0.5, aScatter.x)), release);
+  vOcean = mix(vOcean, 0.0, release);
+  gl_PointSize *= 1.0 + nearStar * bloom * 0.75;
+  float outlineHold = memory * smoothstep(0.15, 0.34, uScatter) * (1.0 - smoothstep(0.52, 0.88, uScatter));
+  float outlineSize = (3.4 + aScatter.y * 0.8) * uPixelRatio * (uHalo > 0.5 ? 4.0 : 1.0);
+  gl_PointSize = mix(gl_PointSize, outlineSize, outlineHold);
+  vColor = mix(vColor, vec3(1.0, 0.85, 0.88), outlineHold * 0.85);
+  float contrast = release * (1.0 - smoothstep(0.78, 1.0, uScatter));
+  vAlpha = min(1.0, vAlpha * (1.0 + contrast * 0.35));
+  vColor = mix(vColor, vec3(1.0, 0.96, 0.98), contrast * 0.65);
+  // Independent phase, period and modulation prevent a spatial wave or a shared pulse.
+  float breathing = selectedStar * smoothstep(0.5, 0.9, uScatter) * (1.0 - uReducedMotion);
+  float period = 4.5 + aTwinkle.y * 14.0;
+  float drift = sin(uTime * (0.11 + aTwinkle.w * 0.18) + aTwinkle.w * 6.2831853);
+  float wave = 0.5 + 0.5 * sin(uTime * 6.2831853 / period + aTwinkle.x * 6.2831853 + drift * 0.6);
+  // Roughly forty percent stay steady; the others have different glow amplitudes.
+  float variation = step(0.4, aTwinkle.z) * mix(0.18, 0.42, aTwinkle.w);
+  vAlpha *= 1.0 - breathing * variation * (1.0 - wave);
+  float glowDrift = (wave - 0.5) * variation * mix(0.16, 0.5, uHalo);
+  gl_PointSize *= 1.0 + breathing * glowDrift;
   if (uCopyOpacity > 0.0) {
     vec2 screen = (gl_Position.xy / gl_Position.w * vec2(0.5, -0.5) + 0.5) * uScreenSize;
     float cover = 0.0;
@@ -109,9 +154,7 @@ void main() {
     float revealed = uReveal <= 0.0 ? 0.0 : smoothstep(signalAngle - 0.003, signalAngle + 0.003, uReveal);
     vAlpha *= revealed;
   }
-  // The few released stars brighten as the dense surface disappears, avoiding a dark gap.
-  vAlpha = max(vAlpha, starAlpha * smoothstep(0.0, 0.25, uScatter) * (uHalo > 0.5 ? 0.65 : 1.0));
   // Apply after reference lighting and halos so neither can revive discarded surface dots.
-  vAlpha *= mix(surfaceFade, 1.0, selectedStar);
+  vAlpha *= mix(uSurfaceOpacity, 1.0, selectedStar);
   if (vAlpha < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }
 }

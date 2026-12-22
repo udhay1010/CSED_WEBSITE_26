@@ -12,6 +12,9 @@ export function createParticleMaterial(halo = false) {
       uReference: { value: 0 }, uSignal: { value: new THREE.Vector2() }, uSignalOrigin: { value: new THREE.Vector3(...INTRO_SPARK_ORIGIN) },
       uPixelRatio: { value: 1 }, uColorInvert: { value: 0 }, uScale: { value: 1 }, uHalo: { value: halo ? 1 : 0 },
       uScatter: { value: 0 }, uViewport: { value: new THREE.Vector2() }, uReveal: { value: Math.PI + 0.1 },
+      uReducedMotion: { value: 0 },
+      uSurfaceOpacity: { value: 1 },
+      uTime: { value: 0 },
     },
   });
 }

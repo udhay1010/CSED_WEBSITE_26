@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useIntroStore } from '../store/introStore';
 import { getEventsGlobeOpacity } from '../utils/globeFade';
-import { getAboutScatter } from '../scene/Particles/particleConfig';
+import { getOutgoingContentOpacity } from '../utils/storyTransition';
 
 export function useScrollProgress() {
   useEffect(() => {
@@ -17,13 +17,13 @@ export function useScrollProgress() {
     const compute = () => {
       frame = 0;
       const vh = window.innerHeight;
-      const top = about.getBoundingClientRect().top;
+      const aboutRect = about.getBoundingClientRect();
+      const top = aboutRect.top;
       const introActive = document.documentElement.hasAttribute('data-globe-intro');
       const progress = introActive ? 0 : Math.max(0, Math.min(1, (vh - top) / (vh - 80)));
       const navbarBottom = navbar?.getBoundingClientRect().bottom ?? 0;
-      // Keep the copy through the full-globe reveal, then fade with its star release.
-      const scatter = getAboutScatter(progress);
-      const heroOpacity = 1 - scatter * scatter * (3 - 2 * scatter);
+      // Keep the Earth timing independent while clearing copy before About's title appears.
+      const heroOpacity = introActive ? 1 : getOutgoingContentOpacity(top, vh);
       if (details) {
         details.style.setProperty('--hero-scroll-opacity', String(heroOpacity));
         details.inert = heroOpacity === 0;
@@ -39,6 +39,7 @@ export function useScrollProgress() {
     window.addEventListener('resize', schedule);
     const observer = new ResizeObserver(schedule);
     observer.observe(document.body);
+    observer.observe(about);
     if (navbar) observer.observe(navbar);
     compute();
     return () => {

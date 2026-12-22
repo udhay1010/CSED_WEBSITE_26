@@ -290,6 +290,11 @@
 }
 
 .welcome-inline-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(32px, 4.5svh, 56px);
+  min-height: clamp(340px, 50svh, 540px);
   font-family: 'Inter', Arial, sans-serif;
   font-weight: 900;
   font-synthesis: none;
@@ -297,38 +302,45 @@
   font-style: normal;
   font-size: clamp(16px, 2.5vw, 24px);
   color: #FF0000;
-  line-height: 1.8;
+  line-height: 1.25;
   letter-spacing: 0.025em;
   text-transform: none;
   will-change: transform, opacity;
-  text-align: left;
+  text-align: center;
 }
 
 .welcome-word {
   display: inline-block;
   white-space: nowrap;
-  margin-right: 0.28em;
+  margin-right: 0;
   will-change: transform, opacity, filter;
+}
+
+.welcome-inline-text > p {
+  margin: 0;
+  text-wrap: balance;
 }
 
 /* The globe now scatters across the section, so no empty side column is needed. */
 #about.about-section {
+  --about-top-space: clamp(48px, 7svh, 80px);
   display: flex;
   flex-direction: column;
   align-items: center;
   min-height: calc(100svh - 80px);
-  padding: clamp(48px, 7svh, 80px) 32px 72px;
+  padding: var(--about-top-space) clamp(24px, 5vw, 96px) 72px;
+  scroll-margin-top: calc(-1 * var(--about-top-space));
 }
 
 #about .about-title {
   display: flex;
   justify-content: center;
   width: 100%;
-  margin-bottom: clamp(40px, 6svh, 64px);
+  margin-bottom: clamp(32px, 4svh, 48px);
 }
 
 #about > div.about-content {
-  width: min(100%, 760px);
+  width: min(100%, 1200px);
   min-width: 0;
 }
 
@@ -340,20 +352,23 @@
 }
 
 #about .about-tagline-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
   align-items: center;
-  justify-content: center;
   gap: 12px;
-  margin-bottom: 32px;
+  width: min(100%, 960px);
+  align-self: center;
+  margin-bottom: clamp(32px, 5svh, 56px);
 }
 
 #about .anim-tagline {
+  grid-column: 2;
   min-width: 0;
   text-align: center;
   text-wrap: balance;
 }
 
-#about .about-tagline-row > span:last-child { flex-shrink: 0; }
+#about .about-tagline-row > span:last-child { grid-column: 3; justify-self: center; }
 
 #about .about-content .gsearch-neon-wrapper {
   width: 100%;
@@ -367,8 +382,15 @@
   margin-top: 0;
 }
 
+@media (min-width: 1024px) {
+  .welcome-inline-text {
+    min-height: 0;
+    gap: clamp(40px, 5svh, 56px);
+  }
+}
+
 @media (max-width: 767px) {
-  #about.about-section { padding: 40px 24px 56px; }
-  #about .about-title { margin-bottom: 40px; }
-  #about .about-tagline-row { gap: 10px; margin-bottom: 28px; }
+  #about.about-section { --about-top-space: 40px; padding: var(--about-top-space) 24px 56px; }
+  #about .about-title { margin-bottom: 32px; }
+  #about .about-tagline-row { grid-template-columns: 20px minmax(0, 1fr) 20px; gap: 10px; margin-bottom: 28px; }
 }

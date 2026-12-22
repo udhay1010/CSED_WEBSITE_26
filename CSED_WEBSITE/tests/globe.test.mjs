@@ -31,6 +31,11 @@ test('Home horizon reveals a complete centered Earth before the second-half scat
     for (const progress of [0.45, 0.5, 0.7, 1]) {
       assert.deepEqual(framing.getGlobePose(width, height, progress), full);
     }
+    const breath = framing.getGlobePose(width, height, 0.575);
+    assert.ok(Math.abs(breath.radius / full.radius - 1.03) < 1e-10, 'one restrained outward breath follows the full globe');
+    assert.equal(framing.getGlobeSurfaceOpacity(0.55), 1, 'the dense surface survives the beginning of the breath');
+    assert.ok(Math.abs(framing.getGlobeSurfaceOpacity(0.615) - 0.5) < 1e-10);
+    assert.equal(framing.getGlobeSurfaceOpacity(0.7), 0, 'only the selected stars remain after the surface release');
     assert.equal(framing.getAboutScatter(0.5), 0);
     assert.equal(framing.getAboutScatter(0.75), 0.5);
     assert.equal(framing.getAboutScatter(1), 1);
@@ -64,11 +69,11 @@ test('star exclusion follows the revealing Earth and releases only during second
     assert.equal(ctx.edge[1], ellipse.y + 220, 'mask stays aligned in viewport coordinates');
     assert.equal(ctx.globalAlpha, 1);
     assert.equal(ctx.globalCompositeOperation, 'destination-out');
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.53);
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.615);
     assert.ok(Math.abs(ctx.globalAlpha - 0.5) < 1e-12, 'stars return progressively, not as a hard cutout');
     assert.equal(ctx.edge[1], height / 2 + 220, 'mask follows the fully revealed globe');
     ctx.edge = null;
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.56);
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.67);
     assert.equal(ctx.edge, null, 'no stale exclusion after dissolution');
     maskGlobeFromCanvas(ctx, width, height, 0, 0);
     assert.equal(ctx.edge[1], ellipse.y, 'reverse scroll restores the original mask');
@@ -80,22 +85,34 @@ test('About stars are stable, sparse and progressively denser toward the top at 
     const geometry = createParticleGeometry(lat => lat > 0, count);
     const again = createParticleGeometry(lat => lat > 0, count);
     const scatter = geometry.getAttribute('aScatter');
+    const twinkle = geometry.getAttribute('aTwinkle');
     assert.equal(scatter.count, geometry.getAttribute('position').count);
     assert.deepEqual(scatter.array, again.getAttribute('aScatter').array);
+    assert.equal(twinkle.count, scatter.count);
+    assert.deepEqual(twinkle.array, again.getAttribute('aTwinkle').array);
     const quadrants = [0, 0, 0, 0];
     const bands = [0, 0, 0, 0];
     let stars = 0;
+    let steady = 0, shortestPeriod = Infinity, longestPeriod = 0;
+    const phaseBands = new Set();
     for (let index = 0; index < scatter.count; index++) {
       const x = scatter.getX(index), y = scatter.getY(index), seed = scatter.getZ(index);
       assert.ok(x >= -1 && x <= 1 && y >= -1 && y <= 0.8 && seed >= 0 && seed <= 1);
       const density = 0.0002 + 0.0108 * Math.max(0, Math.min(1, (y + 1) / 1.8)) ** 3;
       if (seed >= 1 - density) {
         stars++;
+        if (twinkle.getZ(index) < 0.4) steady++;
+        const period = 4.5 + twinkle.getY(index) * 14;
+        shortestPeriod = Math.min(shortestPeriod, period);
+        longestPeriod = Math.max(longestPeriod, period);
+        phaseBands.add(Math.floor(twinkle.getX(index) * 8));
         quadrants[(x > 0 ? 1 : 0) + (y > 0 ? 2 : 0)]++;
         bands[Math.min(3, Math.floor((0.8 - y) / 1.8 * 4))]++;
       }
     }
     assert.ok(stars > scatter.count * 0.002 && stars < scatter.count * 0.004);
+    assert.ok(steady > stars * 0.25 && steady < stars * 0.55, 'a substantial part of the sky stays steady');
+    assert.ok(shortestPeriod < 6 && longestPeriod > 17 && phaseBands.size === 8, 'selected stars have independent periods and phases');
     assert.ok(quadrants.every(count => count > 0));
     assert.ok(bands.every((count, index) => index === 0 || count < bands[index - 1]), `density decreases in each band from top to bottom: ${bands}`);
     assert.ok(bands[0] > bands[2] * 4 && bands[0] > bands[3] * 10 && bands[3] > 0, 'middle is sparse and bottom is nearly empty compared with the top');
