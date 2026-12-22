@@ -1,0 +1,647 @@
+/* ───────────── Board section ─────────────
+   The section itself has NO background: the shared page background shows
+   through. Only the cards and the dial use light, translucent "glass" so the
+   text stays readable on any background.
+
+   Layout (year dial always below the folders):
+     < 640px      sideways swipe carousel, one folder at a time
+     640–1023px   folders wrap 3 + 2
+     ≥ 1024px     one row of 5 separate folders */
+
+.board-section {
+  --board-red: #e50914;
+  --board-red-soft: #ff626d;
+  --board-ink: #f5f5f5;
+  --board-muted: #a1a1aa;
+  --card-w: 150px;
+  --card-h: 234px;
+  --card-gap: 14px;
+
+  position: relative;
+  z-index: 20;
+  min-height: 100vh;
+  padding: 110px 16px 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  color: var(--board-ink);
+}
+
+@media (min-width: 640px) {
+  .board-section {
+    --card-w: 190px;
+    --card-h: 297px;
+    --card-gap: 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .board-section {
+    --card-gap: 18px;
+    padding-inline: 20px;
+  }
+}
+
+.board-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ───────────── Heading ───────────── */
+
+.board-heading {
+  text-align: center;
+}
+
+.board-heading > span {
+  font: 500 11px/1.4 Inter, sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--board-muted);
+}
+
+.board-heading h2 {
+  margin: 8px 0;
+  font: 700 clamp(34px, 5vw, 58px)/1 Outfit, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.board-heading h2 i {
+  font-style: normal;
+  color: var(--board-red);
+}
+
+.board-heading p {
+  margin-top: 12px;
+  color: var(--board-muted);
+  font-size: 14px;
+}
+
+/* ───────────── Dial + cards row ───────────── */
+
+.board-body {
+  width: 100%;
+  max-width: 1720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ───────────── Year dial ─────────────
+   A ring rotates so the chosen year sits at the pointer; each year label
+   counter-rotates by the same amount so it stays upright.
+     --base  angle of the pointer (0deg = top, 90deg = right)
+     --dir   which way older years run around the ring
+     --i     a year's position (set inline), --idx the active one (inline) */
+
+.board-dial {
+  --r: 110px;
+  --step: 40deg;
+  --base: 0deg;
+  --dir: -1; /* older years to the left of the pointer */
+  --dial-ease: cubic-bezier(0.65, 0, 0.2, 1);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (min-width: 640px) {
+  .board-dial {
+    --r: 135px;
+  }
+}
+
+.board-dial__window {
+  position: relative;
+  width: calc(var(--r) * 2 + 80px);
+  height: calc(var(--r) + 46px);
+  overflow: hidden;
+  /* fade the lower part of the ring out */
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+}
+
+.board-dial__ring {
+  --rot: calc(var(--idx) * var(--step) * var(--dir) * -1);
+  position: absolute;
+  left: calc(50% - var(--r));
+  top: 34px;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 40px -12px rgba(229, 9, 20, 0.45), inset 0 0 30px -14px rgba(229, 9, 20, 0.5);
+  transform: rotate(var(--rot));
+  transition: transform 0.9s var(--dial-ease);
+}
+
+.board-dial__ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.board-dial__ticks circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1.6;
+  stroke-dasharray: 0.4 3.21;
+}
+
+.board-dial__node {
+  --a: calc(var(--base) + var(--i) * var(--step) * var(--dir));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.78);
+  color: var(--board-muted);
+  font: 600 13px/1 Outfit, sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1 - var(--rot)));
+  transition:
+    transform 0.9s var(--dial-ease),
+    color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.board-dial__node:hover {
+  color: var(--board-ink);
+  border-color: rgba(229, 9, 20, 0.6);
+}
+
+.board-dial__node:focus-visible {
+  outline: 2px solid var(--board-red);
+  outline-offset: 3px;
+}
+
+.board-dial__node.is-active {
+  color: #fff;
+  border-color: var(--board-red);
+  box-shadow: 0 0 18px rgba(229, 9, 20, 0.55);
+}
+
+/* pointer above the ring, pointing down */
+.board-dial__pointer {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 6px);
+  top: 2px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid var(--board-red);
+  filter: drop-shadow(0 0 6px rgba(229, 9, 20, 0.8));
+}
+
+.board-dial__readout {
+  position: absolute;
+  left: 50%;
+  top: calc(34px + var(--r) * 0.42);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.board-dial__readout span {
+  font: 500 10px Inter, sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--board-muted);
+}
+
+.board-dial__readout strong {
+  font: 700 clamp(30px, 4vw, 40px)/1 Outfit, sans-serif;
+  letter-spacing: 0.1em;
+}
+
+/* ───────────── Folders ─────────────
+   Each card is a "folder": a main panel with the member's details, a spine
+   on the right with the role in large vertical type, and a rounded photo
+   panel hanging over the bottom edge. Sizes inside use cqh (1% of the
+   folder's height) so everything scales with the folder. */
+
+.board-stage {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-cards {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 40px var(--card-gap); /* extra row gap for the hanging photos */
+  padding-bottom: 40px;
+  perspective: 1400px;
+  perspective-origin: 50% 30%;
+}
+
+.board-card {
+  position: relative;
+  flex: 0 0 var(--card-w);
+  width: var(--card-w);
+  height: var(--card-h);
+  container-type: size;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+/* One row of 5 separate folders, evenly spaced and top-aligned. */
+@media (min-width: 1024px) {
+  .board-cards {
+    --card-gap: clamp(22px, 2.6vw, 44px);
+    width: 100%;
+    max-width: 1240px;
+    flex-wrap: nowrap;
+    gap: var(--card-gap);
+  }
+
+  .board-card {
+    --w: calc((100% - 4 * var(--card-gap)) / 5);
+    flex: 0 0 var(--w);
+    width: var(--w);
+    height: auto;
+    aspect-ratio: 0.64;
+    max-height: 62vh;
+  }
+}
+
+.board-card__frame {
+  position: relative;
+  height: 100%;
+  transition: transform 0.4s ease;
+}
+
+.board-card__frame:hover,
+.board-card__frame:focus-within {
+  transform: translateY(-8px);
+}
+
+.board-card__content {
+  position: absolute;
+  inset: 0;
+}
+
+/* folder outline */
+.board-folder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.board-folder path {
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.35s ease;
+}
+
+.board-folder__panel {
+  fill: rgba(14, 14, 20, 0.74);
+}
+
+.board-folder__spine {
+  fill: rgba(24, 24, 32, 0.82);
+}
+
+.board-card__frame:hover .board-folder path {
+  stroke: rgba(229, 9, 20, 0.75);
+}
+
+/* top of the main panel: /// name, role · year, socials */
+.board-card__head {
+  position: absolute;
+  left: 8%;
+  right: 28%;
+  top: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.3cqh;
+}
+
+.board-card__slashes {
+  font: 700 2.6cqh/1 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  letter-spacing: 0.1em;
+  color: var(--board-red-soft);
+}
+
+.board-card__name {
+  font: 600 4.2cqh/1.1 Outfit, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--board-ink);
+}
+
+.board-card__sub {
+  font: 500 2.2cqh/1.4 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--board-muted);
+}
+
+.board-card__socials {
+  display: flex;
+  gap: 1.6cqh;
+  margin-top: 0.6cqh;
+}
+
+.board-card__socials a {
+  width: max(22px, 6.4cqh);
+  height: max(22px, 6.4cqh);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #cfcfd4;
+  transition:
+    color 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.board-card__socials a:hover,
+.board-card__socials a:focus-visible {
+  color: #fff;
+  border-color: var(--board-red);
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.5);
+  outline: none;
+}
+
+.board-card__socials svg {
+  width: 50%;
+  height: 50%;
+}
+
+/* spine: role in large vertical type, read top to bottom */
+.board-card__spine {
+  position: absolute;
+  left: 75%;
+  right: 0;
+  top: 7%;
+  bottom: 9%;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.board-card__spine span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-family: Outfit, sans-serif;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--board-ink);
+}
+
+.board-card__spine i {
+  font-style: normal;
+  color: var(--board-red);
+}
+
+.board-card__index {
+  position: absolute;
+  left: 75%;
+  right: 0;
+  bottom: 3%;
+  text-align: center;
+  font: 500 2.4cqh/1 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  letter-spacing: 0.1em;
+  color: #85858d;
+}
+
+/* photo panel hanging over the bottom edge */
+.board-card__photo {
+  position: absolute;
+  left: 4%;
+  right: 18%;
+  top: 31%;
+  bottom: -5%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 6cqh;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(229, 9, 20, 0.28), transparent 62%),
+    linear-gradient(160deg, #1b1b23, #0b0b0f);
+  box-shadow: 0 24px 40px -20px rgba(0, 0, 0, 0.85);
+  transition: border-color 0.35s ease;
+}
+
+.board-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.board-card__photo svg {
+  width: 50%;
+  height: auto;
+  color: rgba(255, 255, 255, 0.3);
+  transition: color 0.35s ease;
+}
+
+.board-card__frame:hover .board-card__photo {
+  border-color: rgba(229, 9, 20, 0.6);
+}
+
+.board-card__frame:hover .board-card__photo svg {
+  color: rgba(255, 98, 109, 0.65);
+}
+
+/* ───────────── The single folder the others fan out of ─────────────
+   The script sizes it to exactly one folder. */
+
+.board-core {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  margin: auto;
+  width: var(--card-w);
+  height: var(--card-h);
+  container-type: size;
+  filter: drop-shadow(0 0 28px rgba(229, 9, 20, 0.35));
+  pointer-events: none;
+  /* hidden until the script takes over, so without JS the folders just show */
+  opacity: 0;
+  visibility: hidden;
+}
+
+.board-core .board-folder path {
+  stroke: rgba(229, 9, 20, 0.75);
+}
+
+.board-core__screen strong {
+  position: relative;
+  z-index: 1;
+  font: 700 11cqh/1 Outfit, sans-serif;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 0 18px rgba(229, 9, 20, 0.75);
+}
+
+/* scanning light */
+.board-core__screen::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, rgba(229, 9, 20, 0.25), transparent);
+  animation: board-scan 2.4s linear infinite;
+}
+
+@keyframes board-scan {
+  to {
+    transform: translateY(430%);
+  }
+}
+
+/* ───────────── Phone: sideways swipe carousel ─────────────
+   One large folder centred at a time, the neighbours peeking in at the
+   sides (dimmed). Swipe, or tap the dots underneath. */
+
+.board-dots {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .board-section {
+    gap: 28px;
+  }
+
+  .board-dial {
+    --r: 100px;
+  }
+
+  .board-stage {
+    /* run edge to edge, past the section's side padding */
+    width: calc(100% + 32px);
+    margin-inline: -16px;
+  }
+
+  .board-cards {
+    --card-w: min(70vw, 300px);
+    --card-h: calc(var(--card-w) / 0.64);
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 14px;
+    /* room for the hover lift above and the hanging photos below */
+    padding: 24px calc((100% - var(--card-w)) / 2) 44px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .board-cards::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* set by the script while the folders move or sit stacked */
+  .board-cards.is-animating {
+    scroll-snap-type: none;
+  }
+
+  .board-card {
+    scroll-snap-align: center;
+  }
+
+  .board-card__frame {
+    transition:
+      transform 0.4s ease,
+      opacity 0.4s ease;
+  }
+
+  .board-card:not(.is-active) .board-card__frame {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+
+  .board-dots {
+    display: flex;
+  }
+
+  .board-dots button {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .board-dots button::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition:
+      width 0.3s ease,
+      background 0.3s ease;
+  }
+
+  .board-dots button.is-active::after {
+    width: 20px;
+    background: var(--board-red);
+    box-shadow: 0 0 10px rgba(229, 9, 20, 0.6);
+  }
+
+  .board-dots button:focus-visible {
+    outline: 2px solid var(--board-red);
+    outline-offset: -4px;
+    border-radius: 999px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-dial__ring,
+  .board-dial__node {
+    transition: none;
+  }
+
+  .board-core__screen::after {
+    animation: none;
+  }
+}
