@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { UserRound } from 'lucide-react';
 import { BOARD_YEARS, boardByYear } from './boardData';
 import './Board.css';
+import StoryHeading from '../../effects/StoryHeading';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -390,6 +391,7 @@ function Spine({ text }) {
 function MemberCard({ member, index, year, active }) {
   return (
     <article className={`board-card${active ? ' is-active' : ''}`}>
+      <div data-story-fade className="board-card-story">
       <div className="board-card__frame">
         <FolderShape />
         <div className="board-card__content">
@@ -429,6 +431,7 @@ function MemberCard({ member, index, year, active }) {
           </div>
         </div>
       </div>
+      </div>
     </article>
   );
 }
@@ -457,7 +460,7 @@ function YearDial({ activeYear, onSelect }) {
   };
 
   return (
-    <div className="board-dial">
+    <div data-story-fade className="board-dial">
       <div className="board-dial__window">
         <span className="board-dial__pointer" aria-hidden="true" />
         <div
@@ -610,16 +613,21 @@ function BoardSection() {
   };
 
   const members = boardByYear[shownYear] ?? [];
+  const isCurrentBoard = shownYear === BOARD_YEARS[0];
 
   return (
-    <section id="board" data-nav-theme="dark" className="board-section" aria-labelledby="board-title">
-      <header className="board-heading">
-        <span>The people behind CSED</span>
-        <h2 id="board-title">
-          Our <i>Board</i>
-        </h2>
-        <p>The team leading the club this year, and the boards that came before.</p>
-      </header>
+    <section id="board" data-story-section data-nav-theme="dark" className="board-section" aria-labelledby="board-title">
+      <StoryHeading id="board-title">
+        {isCurrentBoard ? 'Who’s taking the next step?' : 'Who paved the path?'}
+        <span className="story-question">{isCurrentBoard ? 'Current board' : 'Previous board'} · {shownYear}</span>
+      </StoryHeading>
+
+      <div data-story-content className="board-story-content">
+        <p data-story-fade className="story-support">
+          {isCurrentBoard
+            ? 'Meet the people guiding CSED’s current chapter.'
+            : 'Meet the teams who helped shape CSED through the years.'}
+        </p>
 
       <p className="board-sr-only" aria-live="polite">
         Showing the {shownYear} board
@@ -669,6 +677,7 @@ function BoardSection() {
             <YearDial activeYear={activeYear} onSelect={selectYear} />
           </div>
         )}
+      </div>
       </div>
     </section>
   );

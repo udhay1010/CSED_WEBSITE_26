@@ -209,7 +209,7 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
     setStyle(
       cloudDriftGroupRef.current,
       'transform',
-      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${scrollDeltaPx.toFixed(1)}px, 0px)`
+      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(${(starDriftRef.current.x * 0.5).toFixed(1)}px, ${(scrollDeltaPx + starDriftRef.current.y * 0.5).toFixed(1)}px, 0px)`
     );
 
     const starsAlpha = 0.92 * smoothBand(clamped, 0.04, 0.28, 0.58, 0.82);
@@ -234,7 +234,7 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
     setStyle(
       mistDriftGroupRef.current,
       'transform',
-      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${(scrollDeltaPx * 0.85).toFixed(1)}px, 0px)`
+      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(${(starDriftRef.current.x * 0.35).toFixed(1)}px, ${(scrollDeltaPx * 0.85 + starDriftRef.current.y * 0.35).toFixed(1)}px, 0px)`
     );
 
     const sideAlpha = clamp01(mistAlpha * 1.05);
@@ -243,7 +243,7 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
     setStyle(
       sideMistDriftRef.current,
       'transform',
-      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(0px, ${(scrollDeltaPx * 0.95).toFixed(1)}px, 0px)`
+      reduced ? 'translate3d(0px, 0px, 0px)' : `translate3d(${(starDriftRef.current.x * -0.4).toFixed(1)}px, ${(scrollDeltaPx * 0.95 + starDriftRef.current.y * 0.4).toFixed(1)}px, 0px)`
     );
   };
 
@@ -416,24 +416,16 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
     };
   }, [stars, reducedMotion]);
 
-  // One animation loop. Cheap work (easing the scroll progress, writing styles,
-  // star drift) runs every frame; heavy work (blinking stars, SVG filter
-  // morphing) is throttled, and the filter morphing pauses while the user scrolls.
+  // Keep the fog filters stable so their output can be cached. Animate the
+  // existing layers with slow transforms instead of rebuilding noise filters.
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined') return undefined;
 
     let rafId = 0;
     let visible = true;
     let lastFrame = performance.now();
-    let lastFilterUpdate = 0;
     let lastStarDraw = 0;
-    let lastScrollAt = -1e9;
     const startTime = performance.now();
-
-    const onScroll = () => {
-      lastScrollAt = performance.now();
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
 
     const step = (now) => {
       rafId = 0;
@@ -462,68 +454,11 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
         drawStarsRef.current((now - startTime) / 1000);
       }
 
-      // SVG filter morphing is expensive: skip it while scrolling and throttle it.
-      const filterInterval = isMobileRef.current ? 120 : 66;
-      if (now - lastScrollAt < 160 || now - lastFilterUpdate < filterInterval) return;
-      lastFilterUpdate = now;
-
-      const p = progressRef.current;
-
-      // Only mutate SVG filters for layers that are actually active in the current scroll band
-      if (p > 0.2 && p < 0.92) {
-        const baseFreqX = (0.0072 + Math.sin(t * 0.7) * 0.0012).toFixed(4);
-        const baseFreqY = (0.012 + Math.cos(t * 0.6) * 0.0015).toFixed(4);
-        const scaleVal = (74 + Math.sin(t * 0.8 + 0.6) * 12).toFixed(1);
-
-        if (cloudMorphTurbRef.current) {
-          cloudMorphTurbRef.current.setAttribute('baseFrequency', `${baseFreqX} ${baseFreqY}`);
-        }
-        if (cloudMorphDispRef.current) {
-          cloudMorphDispRef.current.setAttribute('scale', scaleVal);
-        }
-      }
-
-      if (p > 0.5) {
-        const greyFreqX = (0.006 + Math.cos(t * 0.45) * 0.0009).toFixed(4);
-        const greyFreqY = (0.01 + Math.sin(t * 0.5) * 0.0011).toFixed(4);
-        const greyScale = (58 + Math.sin(t * 0.55 + 1.1) * 10).toFixed(1);
-
-        if (silverMistTurbRef.current) {
-          silverMistTurbRef.current.setAttribute('baseFrequency', `${greyFreqX} ${greyFreqY}`);
-        }
-        if (silverMistDispRef.current) {
-          silverMistDispRef.current.setAttribute('scale', greyScale);
-        }
-
-        const sideFreqX = (0.0085 + Math.cos(t * 0.75) * 0.0012).toFixed(4);
-        const sideFreqY = (0.014 + Math.sin(t * 0.65) * 0.0016).toFixed(4);
-        const sideScale = (76 + Math.cos(t * 0.8 + 0.4) * 12).toFixed(1);
-
-        const evapFreqX = (0.0052 + Math.sin(t * 0.5) * 0.0007).toFixed(4);
-        const evapFreqY = (0.0082 + Math.cos(t * 0.58) * 0.0009).toFixed(4);
-        const evapSlope = (2.6 + Math.sin(t * 0.68) * 0.4).toFixed(2);
-        const evapIntercept = (-0.82 + Math.cos(t * 0.62 + 0.8) * 0.14).toFixed(2);
-
-        if (sideMistTurbRef.current) {
-          sideMistTurbRef.current.setAttribute('baseFrequency', `${sideFreqX} ${sideFreqY}`);
-        }
-        if (sideMistDispRef.current) {
-          sideMistDispRef.current.setAttribute('scale', sideScale);
-        }
-        if (sideEvapTurbRef.current) {
-          sideEvapTurbRef.current.setAttribute('baseFrequency', `${evapFreqX} ${evapFreqY}`);
-        }
-        if (sideEvapFuncRef.current) {
-          sideEvapFuncRef.current.setAttribute('slope', evapSlope);
-          sideEvapFuncRef.current.setAttribute('intercept', evapIntercept);
-        }
-      }
     };
 
     const kick = () => {
       if (rafId || !visible || document.hidden) return;
       lastFrame = performance.now();
-      lastFilterUpdate = 0;
       rafId = requestAnimationFrame(step);
     };
     kickLoopRef.current = kick;
@@ -550,7 +485,6 @@ export default function SectionGradientBand({ about, events, blogs, board }) {
     return () => {
       cancelAnimationFrame(rafId);
       kickLoopRef.current = null;
-      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibility);
       if (io) io.disconnect();
     };

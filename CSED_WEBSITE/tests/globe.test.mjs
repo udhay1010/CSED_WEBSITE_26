@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as framing from '../src/scene/Particles/particleConfig.js';
-import { createParticleGeometry } from '../src/scene/Particles/ParticleGeometry.js';
+import { createParticleGeometry, createStarGeometry } from '../src/scene/Particles/ParticleGeometry.js';
 import { maskGlobeFromCanvas } from '../src/utils/globeStarMask.js';
 
 test('Home horizon reveals a complete centered Earth before the second-half scatter', () => {
@@ -31,11 +31,12 @@ test('Home horizon reveals a complete centered Earth before the second-half scat
     for (const progress of [0.45, 0.5, 0.7, 1]) {
       assert.deepEqual(framing.getGlobePose(width, height, progress), full);
     }
-    const breath = framing.getGlobePose(width, height, 0.575);
+    const breath = framing.getGlobePose(width, height, 0.59375);
     assert.ok(Math.abs(breath.radius / full.radius - 1.03) < 1e-10, 'one restrained outward breath follows the full globe');
     assert.equal(framing.getGlobeSurfaceOpacity(0.55), 1, 'the dense surface survives the beginning of the breath');
-    assert.ok(Math.abs(framing.getGlobeSurfaceOpacity(0.615) - 0.5) < 1e-10);
-    assert.equal(framing.getGlobeSurfaceOpacity(0.7), 0, 'only the selected stars remain after the surface release');
+    assert.ok(framing.getGlobePose(width, height, 0.65).radius > full.radius, 'the breath continues through the longer exhale');
+    assert.ok(Math.abs(framing.getGlobeSurfaceOpacity(0.64375) - 0.5) < 1e-10);
+    assert.equal(framing.getGlobeSurfaceOpacity(0.72), 0, 'only the selected stars remain after the surface release');
     assert.equal(framing.getAboutScatter(0.5), 0);
     assert.equal(framing.getAboutScatter(0.75), 0.5);
     assert.equal(framing.getAboutScatter(1), 1);
@@ -69,11 +70,11 @@ test('star exclusion follows the revealing Earth and releases only during second
     assert.equal(ctx.edge[1], ellipse.y + 220, 'mask stays aligned in viewport coordinates');
     assert.equal(ctx.globalAlpha, 1);
     assert.equal(ctx.globalCompositeOperation, 'destination-out');
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.615);
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.64375);
     assert.ok(Math.abs(ctx.globalAlpha - 0.5) < 1e-12, 'stars return progressively, not as a hard cutout');
     assert.equal(ctx.edge[1], height / 2 + 220, 'mask follows the fully revealed globe');
     ctx.edge = null;
-    maskGlobeFromCanvas(ctx, width, height, -220, 0.67);
+    maskGlobeFromCanvas(ctx, width, height, -220, 0.72);
     assert.equal(ctx.edge, null, 'no stale exclusion after dissolution');
     maskGlobeFromCanvas(ctx, width, height, 0, 0);
     assert.equal(ctx.edge[1], ellipse.y, 'reverse scroll restores the original mask');
@@ -85,6 +86,12 @@ test('About stars are stable, sparse and progressively denser toward the top at 
     const geometry = createParticleGeometry(lat => lat > 0, count);
     const again = createParticleGeometry(lat => lat > 0, count);
     const scatter = geometry.getAttribute('aScatter');
+    const starsOnly = createStarGeometry(geometry);
+    const starIndices = new Set(starsOnly.index.array);
+    assert.equal(geometry.index, null, 'the original Earth geometry stays intact');
+    for (const name of Object.keys(geometry.attributes)) {
+      assert.equal(starsOnly.attributes[name], geometry.attributes[name], 'stars reuse the original particle data');
+    }
     const twinkle = geometry.getAttribute('aTwinkle');
     assert.equal(scatter.count, geometry.getAttribute('position').count);
     assert.deepEqual(scatter.array, again.getAttribute('aScatter').array);
@@ -100,6 +107,7 @@ test('About stars are stable, sparse and progressively denser toward the top at 
       assert.ok(x >= -1 && x <= 1 && y >= -1 && y <= 0.8 && seed >= 0 && seed <= 1);
       const density = 0.0002 + 0.0108 * Math.max(0, Math.min(1, (y + 1) / 1.8)) ** 3;
       if (seed >= 1 - density) {
+        assert.ok(starIndices.has(index), 'every selected star survives the sparse rendering path');
         stars++;
         if (twinkle.getZ(index) < 0.4) steady++;
         const period = 4.5 + twinkle.getY(index) * 14;
@@ -111,6 +119,7 @@ test('About stars are stable, sparse and progressively denser toward the top at 
       }
     }
     assert.ok(stars > scatter.count * 0.002 && stars < scatter.count * 0.004);
+    assert.ok(starIndices.size >= stars && starIndices.size <= stars + 2, 'invisible Earth vertices are not submitted after dissolution');
     assert.ok(steady > stars * 0.25 && steady < stars * 0.55, 'a substantial part of the sky stays steady');
     assert.ok(shortestPeriod < 6 && longestPeriod > 17 && phaseBands.size === 8, 'selected stars have independent periods and phases');
     assert.ok(quadrants.every(count => count > 0));

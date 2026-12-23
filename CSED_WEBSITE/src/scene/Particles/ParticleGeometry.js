@@ -1,6 +1,23 @@
 import * as THREE from 'three';
 import { PARTICLE_COUNT } from './particleConfig.js';
 
+// Reuse the original attributes, but submit only the eventual stars once the
+// Earth surface is gone. Keep a tiny tolerance for GLSL float rounding.
+export function createStarGeometry(surface) {
+  const scatter = surface.getAttribute('aScatter');
+  const indices = [];
+  for (let index = 0; index < scatter.count; index++) {
+    const height = Math.max(0, Math.min(1, (scatter.getY(index) + 1) / 1.8));
+    const density = 0.0002 + 0.0108 * height ** 3;
+    if (scatter.getZ(index) >= 1 - density - 0.000001) indices.push(index);
+  }
+  const stars = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(surface.attributes)) stars.setAttribute(name, attribute);
+  stars.setIndex(indices);
+  stars.boundingSphere = surface.boundingSphere;
+  return stars;
+}
+
 function sample(seed) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
   return value - Math.floor(value);

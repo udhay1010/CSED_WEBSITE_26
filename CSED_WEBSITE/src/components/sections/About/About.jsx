@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useLayoutEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import SplitType from "split-type";
@@ -20,6 +20,7 @@ export default function About() {
   const containerRef    = useRef(null);
   const rayCanvasRef    = useRef(null);
   const taglineRef      = useRef(null);
+  const taglineSplitRef = useRef(null);
   const starRef         = useRef(null);
   const searchWrapperRef = useRef(null);
   const cursorRef        = useRef(null);
@@ -36,21 +37,39 @@ export default function About() {
     const section = containerRef.current;
     const star    = starRef.current;
     if (!section || !star) return;
-    let lastX = 0, lastY = 0, spinSpeed = 0, totalRotation = 0, rafId;
+    let lastX = 0, lastY = 0, spinSpeed = 0, totalRotation = 0, rafId = 0, visible = false;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const setRotation = gsap.quickSetter(star, 'rotation', 'deg');
     const onMove = (e) => {
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       spinSpeed = Math.min(spinSpeed + Math.sqrt(dx*dx+dy*dy)*0.8, 28);
+      if (!rafId && visible && !motion.matches) rafId = requestAnimationFrame(loop);
     };
     const loop = () => {
+      rafId = 0;
+      if (!visible || document.hidden || motion.matches) return;
       spinSpeed *= 0.92;
+      if (spinSpeed < 0.01) { spinSpeed = 0; return; }
       totalRotation += spinSpeed;
-      gsap.set(star, { rotation: totalRotation });
+      setRotation(totalRotation);
       rafId = requestAnimationFrame(loop);
     };
     section.addEventListener("mousemove", onMove);
-    loop();
-    return () => { section.removeEventListener("mousemove", onMove); cancelAnimationFrame(rafId); };
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    observer.observe(section);
+    return () => { observer.disconnect(); section.removeEventListener("mousemove", onMove); cancelAnimationFrame(rafId); };
+  }, []);
+
+  // Prepare the words on mount: SplitType restores window scroll when splitting,
+  // which would interrupt navbar navigation if it ran while passing About.
+  useLayoutEffect(() => {
+    const split = new SplitType(taglineRef.current, { types: "words" });
+    taglineSplitRef.current = split;
+    return () => {
+      split.revert();
+      taglineSplitRef.current = null;
+    };
   }, []);
 
   // Tagline animation
@@ -60,7 +79,8 @@ export default function About() {
     if (!tEl) return;
     gsap.set(tEl, { opacity: 0 });
     gsap.set(sEl, { opacity: 0, scale: 0, rotation: -180 });
-    const split = new SplitType(tEl, { types: "words" });
+    const split = taglineSplitRef.current;
+    if (!split) return;
     gsap.set(split.words, { y: 60, opacity: 0, rotateX: -90, transformOrigin: "50% 100%" });
     gsap.set(tEl, { opacity: 1 });
     const tl = gsap.timeline({ delay: 5.2 });
@@ -68,8 +88,54 @@ export default function About() {
     tl.to(sEl, { opacity: 1, scale: 1, rotation: 0, duration: 0.8, ease: "back.out(3)" }, "-=0.4");
     tl.to(sEl, { filter: "drop-shadow(0 0 16px rgba(229,9,20,0.9))", duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" });
     tl.call(() => setPhase("search-enter"), [], "-=0.5");
-    return () => { tl.kill(); split.revert(); };
+    return () => tl.kill();
   }, [hasEntered]);
+
+  function runCinematicReveal(wordEls, section, rayCanvas, originX, originY, onDone) {
+    gsap.set(rayCanvas, { opacity: 0 });
+
+    const lineMap = new Map();
+    wordEls.forEach(el => {
+      const r   = el.getBoundingClientRect();
+      const top = Math.round(r.top);
+      const key = [...lineMap.keys()].find(k => Math.abs(k - top) < 10);
+      if (key !== undefined) lineMap.get(key).push(el);
+      else lineMap.set(top, [el]);
+    });
+    const lines = [...lineMap.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([, els]) => els);
+
+    gsap.set(wordEls, { opacity: 0, y: 18, filter: "blur(6px)" });
+
+    const block = welcomeBlockRef.current;
+    if (block) {
+      gsap.fromTo(block,
+        { scale: 0.965 },
+        { scale: 1, duration: lines.length * 0.28 + 1.8, ease: "power2.out" }
+      );
+    }
+
+    const tl = gsap.timeline({ onComplete: onDone });
+    lines.forEach((lineWords, i) => {
+      const t = i * 0.12;
+
+      tl.to(lineWords, {
+        opacity: 1,
+        y: 0,
+        filter: "blur(0px)",
+        duration: 0.4,
+        ease: "power3.out",
+        stagger: 0,
+      }, t);
+
+      tl.fromTo(lineWords,
+        { textShadow: "0 0 25px rgba(200,16,46,0.9), 0 0 50px rgba(200,16,46,0.4)" },
+        { textShadow: "0 0 0px rgba(200,16,46,0)", duration: 0.8, ease: "power2.out" },
+        t + 0.05
+      );
+    });
+  }
 
   // Search bar entrance
   useEffect(() => {
@@ -217,7 +283,10 @@ export default function About() {
       gsap.set(wordEls, { opacity: 0 });
       setTimeout(() => {
         runCinematicReveal(wordEls, section, rayCanvas, originX, originY, () => {
-          gsap.to(welcomeText, { scale: 1.008, duration: 3.5, yoyo: true, repeat: -1, ease: "sine.inOut" });
+          gsap.to(welcomeText, {
+            scale: 1.008, duration: 3.5, yoyo: true, repeat: -1, ease: "sine.inOut",
+            scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', toggleActions: 'play pause resume pause' },
+          });
         });
       }, 20);
     });
@@ -225,51 +294,6 @@ export default function About() {
     return () => tl.kill();
   }, [phase]);
 
-  function runCinematicReveal(wordEls, section, rayCanvas, originX, originY, onDone) {
-    gsap.set(rayCanvas, { opacity: 0 });
-
-    const lineMap = new Map();
-    wordEls.forEach(el => {
-      const r   = el.getBoundingClientRect();
-      const top = Math.round(r.top);
-      const key = [...lineMap.keys()].find(k => Math.abs(k - top) < 10);
-      if (key !== undefined) lineMap.get(key).push(el);
-      else lineMap.set(top, [el]);
-    });
-    const lines = [...lineMap.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([, els]) => els);
-
-    gsap.set(wordEls, { opacity: 0, y: 18, filter: "blur(6px)" });
-
-    const block = welcomeBlockRef.current;
-    if (block) {
-      gsap.fromTo(block,
-        { scale: 0.965 },
-        { scale: 1, duration: lines.length * 0.28 + 1.8, ease: "power2.out" }
-      );
-    }
-
-    const tl = gsap.timeline({ onComplete: onDone });
-    lines.forEach((lineWords, i) => {
-      const t = i * 0.12;
-
-      tl.to(lineWords, {
-        opacity: 1,
-        y: 0,
-        filter: "blur(0px)",
-        duration: 0.4,
-        ease: "power3.out",
-        stagger: 0,
-      }, t);
-
-      tl.fromTo(lineWords,
-        { textShadow: "0 0 25px rgba(200,16,46,0.9), 0 0 50px rgba(200,16,46,0.4)" },
-        { textShadow: "0 0 0px rgba(200,16,46,0)", duration: 0.8, ease: "power2.out" },
-        t + 0.05
-      );
-    });
-  }
 
   return (
     <section
@@ -293,11 +317,12 @@ export default function About() {
       <div data-story-content className="about-content relative" style={{ zIndex: 20 }}>
         <div className="about-content-inner">
 
-        <div className="about-tagline-row flex items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white">
+        <div data-story-fade className="about-tagline-row flex items-center gap-2 md:gap-3 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold tracking-wide text-white">
           <span ref={taglineRef} className="anim-tagline" style={{ opacity: 0 }}>A place to belong. A purpose to build together.</span>
           <span ref={starRef} style={{ opacity: 0 }} className="text-[#E50914] text-2xl md:text-4xl inline-block origin-center filter drop-shadow-[0_0_8px_rgba(229,9,20,0.5)]">✦</span>
         </div>
 
+        <div data-story-fade>
         <div ref={searchWrapperRef} className="gsearch-neon-wrapper" style={{ opacity: 0 }}>
           <div className="gsearch-bar">
             <div className="gsearch-icon-left">
@@ -330,6 +355,7 @@ export default function About() {
 
         <div ref={welcomeBlockRef} className="welcome-inline-block" style={{ display: "none" }}>
           <div ref={welcomeTextRef} className="welcome-inline-text" />
+        </div>
         </div>
         </div>
       </div>

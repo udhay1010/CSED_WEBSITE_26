@@ -12,7 +12,8 @@ export function getAboutScatter(progress) {
 }
 
 export function getGlobeSurfaceOpacity(progress) {
-  const fade = Math.max(0, Math.min(1, (getAboutScatter(progress) - 0.12) / 0.22));
+  // Keep the surface visible through the longer breath, then release it smoothly.
+  const fade = Math.max(0, Math.min(1, (getAboutScatter(progress) - 0.15) / 0.275));
   return 1 - fade * fade * (3 - 2 * fade);
 }
 
@@ -28,7 +29,7 @@ export function getGlobePose(width, height, progress = 0) {
   // Fit the sphere's perspective silhouette inside both desktop and portrait viewports.
   const screenRadius = halfHeight * Math.min(0.7, width / height * 0.82);
   const fullRadius = CAMERA_DISTANCE * screenRadius / Math.hypot(CAMERA_DISTANCE, screenRadius);
-  const breathPhase = Math.min(1, getAboutScatter(progress) / 0.3);
+  const breathPhase = Math.min(1, getAboutScatter(progress) / 0.375);
   const breath = 1 + 0.03 * Math.sin(Math.PI * breathPhase * breathPhase * (3 - 2 * breathPhase));
   return {
     radius: (homeRadius + (fullRadius - homeRadius) * eased) * breath,

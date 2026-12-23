@@ -28,6 +28,20 @@
   color: var(--board-ink);
 }
 
+.board-section[data-story-section] {
+  min-height: 125svh;
+  padding-top: clamp(210px, 28svh, 280px);
+}
+
+.board-story-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.board-card-story { height: 100%; }
+
 @media (min-width: 640px) {
   .board-section {
     --card-w: 190px;

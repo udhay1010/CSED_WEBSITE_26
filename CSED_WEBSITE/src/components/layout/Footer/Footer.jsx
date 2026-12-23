@@ -354,9 +354,9 @@ export function FooterFull() {
     <footer data-story-section data-nav-theme="dark" className="site-footer" id="site-footer" aria-labelledby="contact-story-title">
       <StoryHeading id="contact-story-title">What could we build together?</StoryHeading>
       <div data-story-content className="footer-inner">
-        <p className="story-support">Bring your curiosity, your perspective, and an idea you want to explore.</p>
+        <p data-story-fade className="story-support">Bring your curiosity, your perspective, and an idea you want to explore.</p>
         {/* Top row with brand copy and grouped links. */}
-        <div className="footer-top">
+        <div data-story-fade className="footer-top">
           <div className="footer-brand">
             <div className="brand-logo" aria-label="C.S.E.D">
               <span>C</span>
@@ -406,7 +406,7 @@ export function FooterFull() {
         </div>
 
         {/* Bottom row with social links and copyright. */}
-        <div className="footer-links">
+        <div data-story-fade className="footer-links">
           <div className="socials">
             <a href="#instagram">Instagram</a>
             <a href="#linkedin">LinkedIn</a>

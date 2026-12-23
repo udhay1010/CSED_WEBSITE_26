@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import posts from '../../../data/blogs';
@@ -86,12 +87,14 @@ function BlogCard({ post, index, hovered, setHovered, openArticle }) {
   const normal = useMemo(() => new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)), [phi, theta]);
   const position = normal.clone().multiplyScalar(2.15);
   const quaternion = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal), [normal]);
+  const target = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
     if (!mesh.current) return;
+    delta = Math.min(delta, 0.05);
     const selected = hovered === index;
     const targetScale = selected ? 1.16 : 1;
-    mesh.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 1 - Math.exp(-12 * delta));
-    const target = normal.clone().multiplyScalar(selected ? 2.36 : 2.15);
+    mesh.current.scale.setScalar(THREE.MathUtils.lerp(mesh.current.scale.x, targetScale, 1 - Math.exp(-12 * delta)));
+    target.copy(normal).multiplyScalar(selected ? 2.36 : 2.15);
     mesh.current.position.lerp(target, 1 - Math.exp(-12 * delta));
   });
   return <mesh ref={mesh} geometry={geometry} position={position} quaternion={quaternion} onPointerOver={e => { e.stopPropagation(); setHovered(index); }} onPointerOut={e => { e.stopPropagation(); setHovered(null); }} onClick={e => { e.stopPropagation(); openArticle(posts[index % posts.length]); }}>
@@ -116,6 +119,7 @@ function CardGlobe({ openArticle }) {
 
   useFrame((_, delta) => {
     if (!group.current) return;
+    delta = Math.min(delta, 0.05);
     const isInteracting = drag.current || hoveredRef.current !== null;
     if (!isInteracting) {
       group.current.rotation.y += 0.15 * delta;
@@ -162,14 +166,58 @@ function CardGlobe({ openArticle }) {
 
 export default function Events() {
   const [article, setArticle] = useState(null);
+  const readerRef = useRef(null);
+  const stageRef = useRef(null);
+  const [sceneVisible, setSceneVisible] = useState(false);
+  const [pageVisible, setPageVisible] = useState(!document.hidden);
 
   useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setSceneVisible(entry.isIntersecting), { rootMargin: '120px' });
+    observer.observe(stageRef.current);
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     if (!article) return undefined;
+    const root = document.documentElement;
+    const body = document.body;
+    const previous = {
+      rootOverflow: root.style.overflow,
+      bodyOverflow: body.style.overflow,
+      gutter: root.style.scrollbarGutter,
+      focus: document.activeElement,
+    };
+    root.style.scrollbarGutter = 'stable';
+    root.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    readerRef.current?.focus({ preventScroll: true });
     const onKeyDown = event => {
       if (event.key === 'Escape') setArticle(null);
+      if (event.key !== 'Tab') return;
+      const buttons = readerRef.current?.querySelectorAll('button, a[href], [tabindex="0"]');
+      if (!buttons?.length) return;
+      const first = buttons[0], last = buttons[buttons.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === readerRef.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      root.style.overflow = previous.rootOverflow;
+      body.style.overflow = previous.bodyOverflow;
+      root.style.scrollbarGutter = previous.gutter;
+      if (previous.focus?.isConnected) previous.focus.focus({ preventScroll: true });
+    };
   }, [article]);
 
   const closeReader = () => setArticle(null);
@@ -178,12 +226,13 @@ export default function Events() {
     <section data-story-section id="events" aria-labelledby="events-title" data-nav-theme="dark" className="blogs-section">
       <StoryHeading id="events-title" sideLabel="EVENTS">How have we put ideas into action?</StoryHeading>
       <div data-story-content>
-      <p className="story-support">Explore the experiences, conversations, and initiatives we’ve brought to life.</p>
+      <p data-story-fade className="story-support">Explore the experiences, conversations, and initiatives we’ve brought to life.</p>
       <div className="blogs-explorer">
         <span data-story-label-slot className="events-label-slot" aria-hidden="true">EVENTS</span>
-        <div className="blog-sphere-stage">
+        <div ref={stageRef} className="blog-sphere-stage">
           <div className="blog-sphere-glow" />
           <Canvas
+            frameloop={sceneVisible && pageVisible && !article ? 'always' : 'demand'}
             camera={{ position: [0, 0, 7.6], fov: 38 }}
             dpr={[1, 1.5]}
             gl={{ alpha: true, antialias: true }}
@@ -200,7 +249,7 @@ export default function Events() {
 
       </div>
 
-      {article && (
+      {article && createPortal(
         <div
           className="blog-reader-backdrop"
           onMouseDown={event => {
@@ -208,6 +257,8 @@ export default function Events() {
           }}
         >
           <aside
+            ref={readerRef}
+            tabIndex={-1}
             className="blog-reader"
             role="dialog"
             aria-modal="true"
@@ -265,7 +316,7 @@ export default function Events() {
               </span>
             </footer>
           </aside>
-        </div>
+        </div>, document.body
       )}
     </section>
   );
